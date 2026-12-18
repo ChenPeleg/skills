@@ -53,6 +53,7 @@ Use it for `1-static-audit.md` and `4-browser-audit.md`. The parts marked *(fina
 # Accessibility audit: <site name> — <Phase 1: static (code) | Phase 2: browser (final)>
 
 Standard: WCAG 2.2, Level A and AA · Date: <date> · Commit: <sha> · Pages: <n, see pages.txt> · Page language(s): <he (rtl), en>
+Scope: <whole site | the pages/folders the user named>
 Method: <code review | code review + Playwright, axe-core <version>, page-checks>
 
 ## Score
@@ -80,6 +81,8 @@ Criteria: 9 failed · 30 passed · 8 not applicable · 4 need browser check · 4
 
 <One paragraph: the state of the site, who is most affected, the 3–5 most serious problems, and (final only) what the fixes changed. Say that the level reached depends on the manual checks.>
 
+**Why AA matters:** WCAG 2.2 AA includes every Level A and AA criterion of WCAG 2.0 and 2.1. The laws and standards that set the bar for websites point to one of those: for example the European Accessibility Act (through EN 301 549), the US ADA (Title II rule) and Section 508, and in Israel IS 5568 under the equal-rights regulations. Name the ones that apply to the site if the user said where it operates. This report is a technical audit, not legal advice.
+
 ## Findings
 
 <All open findings, ordered Severe → Serious → Moderate → Minor → Minimal, then by criterion number.>
@@ -100,7 +103,15 @@ Criteria: 9 failed · 30 passed · 8 not applicable · 4 need browser check · 4
 
 ## Needs manual check
 
-<Criteria only a person can judge, each with what to check and where. Also every string marked "check translation".>
+<Criteria only a person can judge, each with what to check and where. Also every string marked "check translation" or "check wording", and every fix tagged **Needs content**.>
+
+## Not checked
+
+<What couldn't be checked and why: pages that didn't load, files a tool skipped, markup built at runtime that the static audit couldn't follow, guided checks not run. These are not passes.>
+
+## Out of scope
+
+<Problems seen outside the agreed scope (a shared package, a third-party widget, an excluded page). Listed, not fixed, not scored.>
 
 ## All criteria
 
@@ -158,6 +169,7 @@ How to run the app: a11y-audit/how-to-run.md
 **Also:** remove the old `role`/`tabindex`/key handlers if any.
 **Verify:** Tab reaches the button, Enter and Space open the menu, `aria-expanded` toggles, axe reports no `button-name` violation, the Hebrew page announces "פתח תפריט, לחצן, מכווץ"; the menu screenshot is unchanged apart from the focus ring.
 **Effort:** S (under 30 min) · **Risk:** low
+**Needs from you:** — | <the content only the owner can give, e.g. "alt text for hero.jpg: what should it tell the user?">
 **Status:** open | ✅ <commit sha>
 
 ## Serious
@@ -180,6 +192,9 @@ Rules for writing fix tasks:
 - Estimate effort (S under 30 min, M under half a day, L more) and risk of breaking something (low/medium/high).
 - In phase 1, write tasks for *likely* findings too, but mark them "confirm in phase 2 before fixing".
 - Don't propose a fix that removes content or a feature to pass a check, unless no other fix exists; then say so.
+- **Don't invent content.** When a fix needs alt text, link text, a title or a heading whose meaning only the owner knows, tag it **Needs content**, put a placeholder in the target code, and say in "Needs from you" exactly what is needed. Only propose wording when the purpose is plain from the code, and mark it "check wording".
+- **Contrast fixes** change the token or variable that sets the color (`--color-muted`, `theme.colors.gray.500`), give the old and new value with both contrast ratios, and list every place the token is used, since all of them change.
+- **One fix, many findings.** A clickable `<div>` often fails 2.1.1, 4.1.2 and the toggle-state check at once; turning it into a `<button>` fixes all three. Write one task and list every finding it closes.
 
 ## Regression check template
 

@@ -27,6 +27,9 @@ function axeSource() {
 
 // Parse `--key value` / `--flag` options; everything else is a positional argument.
 // URLs can also come from --urls-file (one per line, # for comments).
+// Flags that never take a value, so the URL after them is not read as their value.
+const BOOLEAN_FLAGS = new Set(['ignore-https-errors', 'best-practice', 'toggle-states']);
+
 function args(argv = process.argv.slice(2)) {
   const opts = { _: [] };
   for (let i = 0; i < argv.length; i++) {
@@ -34,7 +37,7 @@ function args(argv = process.argv.slice(2)) {
     if (a.startsWith('--')) {
       const key = a.slice(2);
       const next = argv[i + 1];
-      if (next === undefined || next.startsWith('--')) opts[key] = true;
+      if (BOOLEAN_FLAGS.has(key) || next === undefined || next.startsWith('--')) opts[key] = true;
       else { opts[key] = next; i++; }
     } else opts._.push(a);
   }

@@ -7,7 +7,8 @@ All 55 success criteria at Level A (31) and AA (24) in WCAG 2.2. 4.1.1 Parsing w
 ### 1.1 Text alternatives
 
 - **1.1.1 Non-text Content (A).** Every image, icon, chart and image button has a text alternative; decorative images are hidden.
-  - `<img>` without `alt`; `alt` that is a file name, "image", "photo", or repeats nearby text.
+  - `<img>` without `alt`; `alt` that is useless: a file name (`IMG_2041.jpg`), "image", "photo", "logo", "icon", or text that repeats the caption, heading or card title next to it (a screen reader reads it twice).
+  - Good alt text says what the image is there to tell, not what it looks like or where it sits: a banner with the words "הזמינו עכשיו" has `alt="הזמינו עכשיו"`, not "a banner with a train and text". A linked image's alt says where the link goes. Alt text is content: if the image's purpose isn't clear, it is a **Needs content** fix (see SKILL.md 1b), not something to invent.
   - Decorative images: `alt=""` (not missing), CSS backgrounds, or `aria-hidden="true"` on decorative `<svg>`.
   - Informative inline `<svg>`: `role="img"` with `aria-label` or `<title>`.
   - `<input type="image">` needs `alt`; `<area>` needs `alt`.
@@ -27,7 +28,7 @@ All 55 success criteria at Level A (31) and AA (24) in WCAG 2.2. 4.1.1 Parsing w
 ### 1.3 Adaptable
 
 - **1.3.1 Info and Relationships (A).** Structure shown visually is in the markup.
-  - Headings styled with `<div class="title">`/`<b>` instead of `<h1>`–`<h6>`; skipped levels that break the outline.
+  - Headings styled with `<div class="title">`/`<b>`/`<p class="big">` instead of `<h1>`–`<h6>` (fake headings: text that looks like a heading but isn't one); skipped levels that break the outline. The fix is a real heading element at the right level, not `role="heading"`.
   - Lists not marked as `<ul>/<ol>/<dl>`.
   - Data tables without `<th>` (and `scope` on complex tables) or `<caption>`; layout tables with `<th>`.
   - Form fields without a programmatic label: `<input>` with no `<label for>`, wrapping `<label>`, `aria-label` or `aria-labelledby`. Placeholder is not a label.
@@ -43,7 +44,7 @@ All 55 success criteria at Level A (31) and AA (24) in WCAG 2.2. 4.1.1 Parsing w
 
 - **1.4.1 Use of Color (A).** Color isn't the only way to convey meaning: links inside text distinguished only by color (no underline and < 3:1 against body text), errors shown only in red, chart series only by color, required fields only by color.
 - **1.4.2 Audio Control (A).** Audio that plays automatically for more than 3 s can be paused or muted: `autoplay` on `<audio>`/`<video>` without `muted`, background sound.
-- **1.4.3 Contrast (Minimum) (AA).** Text contrast ≥ 4.5:1; large text (≥ 24px, or ≥ 18.66px bold) ≥ 3:1. Compute from the CSS color pairs (including theme tokens, Tailwind classes, dark mode, hover/focus/disabled-but-not-disabled states, placeholder text, text over images). Logos and truly disabled controls are exempt.
+- **1.4.3 Contrast (Minimum) (AA).** Text contrast ≥ 4.5:1; large text (≥ 24px, or ≥ 18.66px bold) ≥ 3:1. Compute from the CSS color pairs (including theme tokens, Tailwind classes, dark mode, hover/focus/disabled-but-not-disabled states, placeholder text, text over images). Logos and truly disabled controls are exempt. Hover, focus and visited states often fail while the resting state passes. Fix in the color token or CSS variable, not per element.
 - **1.4.4 Resize Text (AA).** Text can be zoomed to 200% without loss: `maximum-scale=1`/`user-scalable=no` in the viewport meta, fixed `height` + `overflow: hidden` on text containers, text in images.
 - **1.4.5 Images of Text (AA).** Text is real text, not an image (logos exempt).
 - **1.4.10 Reflow (AA).** At 320 CSS px wide, no horizontal scroll for vertical-scrolling content: fixed widths (`width: 1200px`, `min-width` on body/containers), non-wrapping `white-space: nowrap` on long text, missing responsive breakpoints. Data tables, maps and diagrams are exempt.
@@ -76,6 +77,7 @@ All 55 success criteria at Level A (31) and AA (24) in WCAG 2.2. 4.1.1 Parsing w
 - **2.4.1 Bypass Blocks (A).** A way to skip repeated content: a "Skip to main content" link as the first focusable element pointing at `<main>` (that target exists and the link becomes visible on focus), or proper landmarks/headings.
 - **2.4.2 Page Titled (A).** Every page has a descriptive `<title>`; SPAs update `document.title` on route change.
 - **2.4.3 Focus Order (A).** Focus order is logical: positive `tabindex` values (`tabindex="1"`+), modals that don't move focus in and back out, content inserted out of DOM order, focus not moved after SPA navigation.
+  - Hidden things that still take focus: closed menus and dropdowns hidden with `opacity: 0`, `transform` or `left: -9999px`; off-canvas drawers; inactive carousel slides; collapsed accordion panels; content under `aria-hidden="true"`. Keyboard users tab into something they can't see. Hide closed content with `hidden`, `display: none` or `inert` (not opacity or position alone). A skip link that becomes visible on focus is fine.
 - **2.4.4 Link Purpose (In Context) (A).** Link text (with its sentence/list item/heading context) says where it goes: "click here", "read more", "learn more" repeated without `aria-label`/visually hidden text; icon-only links without a name; empty links.
 - **2.4.5 Multiple Ways (AA).** More than one way to find a page (nav + search, sitemap, or links), except pages that are a step in a process.
 - **2.4.6 Headings and Labels (AA).** Headings and labels describe the topic or purpose; no empty headings, no duplicated vague labels.
@@ -120,7 +122,7 @@ All 55 success criteria at Level A (31) and AA (24) in WCAG 2.2. 4.1.1 Parsing w
 
 - **4.1.2 Name, Role, Value (A).** Every UI component exposes a name, role, and state.
   - Buttons/links with no text and no `aria-label` (icon-only buttons, empty `<a>`).
-  - Custom controls missing `role` (`button`, `checkbox`, `switch`, `tab`, `dialog`, `menu`, `combobox`) or state (`aria-expanded`, `aria-pressed`, `aria-checked`, `aria-selected`, `aria-current`) that is not updated in JS.
+  - Custom controls missing `role` (`button`, `checkbox`, `switch`, `tab`, `dialog`, `menu`, `combobox`) or state (`aria-expanded`, `aria-pressed`, `aria-checked`, `aria-selected`, `aria-current`) that is not updated in JS. A common case: `aria-expanded="false"` written as a fixed string in JSX/a template while the menu opens with a CSS class, so the screen reader always says "collapsed". Bind it to the same state that opens the menu.
   - Invalid ARIA: misspelled attributes, roles that don't exist, `aria-hidden="true"` on focusable elements or on a parent of focusable content, `aria-labelledby` pointing at a missing id, duplicate ids referenced by ARIA/labels.
   - `<iframe>` without `title`. Modals without `role="dialog"`/`<dialog>`, `aria-modal`, and a name.
 - **4.1.3 Status Messages (AA).** Status messages that appear without moving focus (form saved, "3 results", cart updated, errors on submit, loading) are announced: `role="status"`/`aria-live="polite"`, `role="alert"` for urgent ones, present in the DOM before the message is inserted.
@@ -140,6 +142,9 @@ autoplay                            auto-playing media
 <iframe(?![^>]*\btitle=)            iframe without title
 aria-hidden="true"                  check nothing focusable inside
 aria-label="[A-Za-z]                English ARIA labels (check against page language)
+aria-(expanded|pressed|checked|selected)="(true|false)"   state written as a fixed string: check it is updated
+opacity:\s*0|translateX\(-?100%|left:\s*-9999px   hidden content that may still take focus
+<(div|p|span)[^>]*class="[^"]*(title|heading|header)   fake headings
 role="(button|link|checkbox|heading|list|navigation|main|dialog)"   ARIA recreating a native element
 placeholder=                        check a real label exists
 autocomplete="off"                  check personal-data fields
