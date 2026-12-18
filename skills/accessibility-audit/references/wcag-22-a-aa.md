@@ -97,6 +97,7 @@ All 55 success criteria at Level A (31) and AA (24) in WCAG 2.2. 4.1.1 Parsing w
 
 - **3.1.1 Language of Page (A).** `<html lang="…">` with a valid code matching the content.
 - **3.1.2 Language of Parts (AA).** Passages in another language have `lang` on their element (proper names and technical terms exempt).
+- **Language of accessible text (applies 4.1.2, 1.1.1, 2.4.6, 2.5.3, 3.1.2).** `aria-label`, `alt`, `title`, sr-only text, live-region messages and `<title>` are in the page's language (Hebrew on a Hebrew page), translated through the same i18n as the visible text, or carry their own `lang`. RTL pages (`he`, `ar`, `fa`, `ur`, `yi`) have `dir="rtl"`. See "Language checks" in SKILL.md.
 
 ### 3.2 Predictable
 
@@ -138,6 +139,8 @@ autoplay                            auto-playing media
 <html(?![^>]*\blang=)               missing page language
 <iframe(?![^>]*\btitle=)            iframe without title
 aria-hidden="true"                  check nothing focusable inside
+aria-label="[A-Za-z]                English ARIA labels (check against page language)
+role="(button|link|checkbox|heading|list|navigation|main|dialog)"   ARIA recreating a native element
 placeholder=                        check a real label exists
 autocomplete="off"                  check personal-data fields
 onpaste|on:paste|@paste             paste blocked (3.3.8)
