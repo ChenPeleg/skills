@@ -1,92 +1,92 @@
 ---
 name: accessibility-audit
-description: Audit a website's code for WCAG 2.2 Level A and AA conformance. Goes over the site's source (HTML, templates, JSX/TSX, Vue, Svelte, CSS and the scripts that change the page), checks every A and AA success criterion, runs automated checks with axe-core in a headless browser where the site can be built or served, and writes two reports: an audit report with a 0–100 score and a letter grade (like Lighthouse), and a fixes report an agent can work through, both ordered from Severe to Minimal. Puts special weight on page language (lang, RTL, and ARIA labels and alt text in the page's own language, e.g. Hebrew) and on semantic HTML over ARIA. Use when asked for an accessibility audit, an a11y review, a WCAG or "A/AA" compliance check, or whether a site is accessible.
+description: Audit a website for WCAG 2.2 Level A and AA conformance in two phases. First gets the app running (including old apps, with the user's help when needed) and records a baseline of screenshots, tests and automated scans. Phase 1 is a static audit of the code (HTML, templates, JSX/TSX, Vue, Svelte, CSS, scripts) against every A and AA criterion; its fixes are applied after the user approves, then checked against the baseline so nothing in the app or its styling broke. Phase 2 is a browser audit with Playwright and axe-core (keyboard, focus, reflow, zoom, text spacing, contrast). Each phase writes an audit report with a Lighthouse-style 0–100 score and grade, and a fixes report an agent can work through, graded from Severe to Minimal. Puts special weight on page language (lang, RTL, ARIA labels and alt text in the page's language, e.g. Hebrew) and on semantic HTML over ARIA. Use when asked for an accessibility audit, an a11y review, a WCAG or "A/AA" compliance check, or whether a site is accessible.
 license: MIT
 ---
 
 # Accessibility audit (WCAG 2.2 A and AA)
 
-Check a site against every WCAG 2.2 Level A and AA success criterion and produce two reports:
+Audit a site against every WCAG 2.2 Level A and AA success criterion in two phases, fixing in between:
 
-1. **`accessibility-audit.md`**, the audit report: a score from 0 to 100, a letter grade, the WCAG level the site reaches, and every finding graded from Severe to Minimal.
-2. **`accessibility-fixes.md`**, the fixes report: the same findings turned into fix tasks, ordered from Severe to Minimal, each with enough detail (files, current code, target code, how to verify) for an agent to do it without re-auditing.
+| Step | What happens | Output (in `a11y-audit/`) | Read |
+| --- | --- | --- | --- |
+| **0. Run the app and take a baseline** | Get the app running (help the user with old apps), list the pages, run its tests and build, take screenshots, run the automated scans | `how-to-run.md`, `baseline/` | [run-the-app.md](references/run-the-app.md), [baseline-and-regression.md](references/baseline-and-regression.md) |
+| **1. Static audit** | Read the code and check every A and AA criterion | `1-static-audit.md` (provisional score), `1-static-fixes.md` | this file, [wcag-22-a-aa.md](references/wcag-22-a-aa.md), [reports.md](references/reports.md) |
+| **2. Fix** | Apply the phase 1 fixes after the user approves, in small commits | commits | this file |
+| **3. Regression check** | Build, tests, lint, screenshots compared with the baseline, a quick keyboard pass | `3-regression-check.md`, `after-fixes/` | [baseline-and-regression.md](references/baseline-and-regression.md) |
+| **4. Browser audit** | Playwright + axe-core and the in-browser checks on the fixed app | `4-browser-audit.md` (final score), `4-browser-fixes.md` | [browser-audit.md](references/browser-audit.md), [reports.md](references/reports.md) |
+| **5. Second round** (if the user wants) | Fix the phase 4 findings, then repeat steps 3 and 4 | updated reports | this file |
 
-The audit reads the code first and confirms in a browser where it can. It does not change the code unless the user asks for fixes.
+Phase 1 is the cheaper one: it finds most of the common problems from the code alone. Phase 2 needs the app running in a browser and finds what code can't show: real contrast, focus order, focus hidden under sticky headers, reflow, zoom, announcements.
 
-Two things get extra weight throughout, because they are often missed:
+**If the app can't be run** (after the steps in [run-the-app.md](references/run-the-app.md) and asking the user), do step 1 only, hand over both reports, and don't apply fixes: there is no way to check they didn't break anything. Say so plainly. Apply them only if the user asks, and mark them "not verified in a browser".
 
-- **Language.** The page's language must be declared, and every piece of text a screen reader reads (ARIA labels, `alt`, `title`, visually hidden text, live-region messages) must be in the language of the page. A Hebrew page with `aria-label="Close"` fails. See [Language checks](#language-checks).
-- **Semantic HTML first.** Following the first rule of ARIA, use the native element when one exists: `<button>`, not `<div role="button" tabindex="0">`. ARIA is the fallback, never the first fix. See [Semantic HTML before ARIA](#semantic-html-before-aria).
+Two things get extra weight in every step, because they are often missed:
 
-The full list of criteria, with what to look for in code for each, is in [references/wcag-22-a-aa.md](references/wcag-22-a-aa.md). Read it before step 3.
+- **Language.** The page's language must be declared, right-to-left languages must have `dir="rtl"`, and every piece of text a screen reader reads (ARIA labels, `alt`, `title`, visually hidden text, live-region messages) must be in the language of the page. A Hebrew page with `aria-label="Close"` fails. See [1c. Language checks](#1c-language-checks).
+- **Semantic HTML first.** Following the first rule of ARIA, use the native element when one exists: `<button>`, not `<div role="button" tabindex="0">`. ARIA is the fallback, never the first fix. See [1d. Semantic HTML before ARIA](#1d-semantic-html-before-aria).
 
-## 1. Go over the site's code
+## Setup
+
+- Put everything in an `a11y-audit/` folder at the repo root. The reports (`*.md`) are worth keeping; ask the user whether to commit them. Keep screenshots, JSON results and tools out of git by adding these lines to `.git/info/exclude` (local only, nothing to commit):
+  ```
+  a11y-audit/.tools/
+  a11y-audit/**/screens/
+  a11y-audit/**/diff/
+  a11y-audit/**/*.json
+  ```
+- The browser scripts are in this skill's [`scripts/`](scripts) folder. They need Node 18+, Playwright with Chromium, and axe-core. Install them in `a11y-audit/.tools` so the project's own dependencies are untouched, and run the scripts from there:
+  ```bash
+  mkdir -p a11y-audit/.tools && cd a11y-audit/.tools
+  echo '{"private": true}' > package.json   # its own package.json, so npm never installs into the project
+  npm i playwright axe-core
+  npx playwright install chromium     # skip if a Chromium for Playwright is already installed
+  S=<path to this skill>/scripts      # the guides use $S for this folder
+  node $S/axe-scan.cjs                # prints its usage if everything loads
+  ```
+  If the project already has Playwright, the scripts can use it; axe-core still has to be installed where you run them.
+- Every script takes `--storage-state auth.json` for pages behind a login, and `--ignore-https-errors` for self-signed dev certificates. They only load pages and press Tab; they never click or submit, so they are safe to run against a staging server.
+
+## 0. Run the app and take a baseline
+
+Follow [references/run-the-app.md](references/run-the-app.md) to get the app running and reachable at a URL, then [references/baseline-and-regression.md](references/baseline-and-regression.md) to:
+
+1. List the pages to audit (`scripts/discover-pages.cjs`, then edit the list by hand).
+2. Run the project's own tests, build and lint, and record the results, so later failures can be told apart from failures that were already there.
+3. Take screenshots of every page at desktop and mobile sizes (`scripts/capture.cjs`), and in dark mode and the other language/direction if the site has them.
+4. Run the automated scans on the unfixed app: `scripts/axe-scan.cjs` and `scripts/page-checks.cjs`. These numbers are the "before" in the final report. Don't analyze them in depth yet; step 1 may use them as evidence and step 4 compares against them.
+
+## 1. Static audit
+
+### 1a. Go over the site's code
 
 Find everything that ends up as markup on a page:
 
 - Plain pages: `**/*.html`, `**/*.htm`.
-- Templates and components: `*.jsx`, `*.tsx`, `*.vue`, `*.svelte`, `*.astro`, `*.hbs`, `*.njk`, `*.liquid`, `*.ejs`, `*.erb`, `*.php`, `*.cshtml`, `*.twig`, Markdown/MDX that is rendered to pages.
-- Styles: `*.css`, `*.scss`, `*.less`, CSS-in-JS, Tailwind config (colors, focus styles, `outline: none`, font sizes in `px`, fixed heights, `overflow: hidden`).
+- Templates and components: `*.jsx`, `*.tsx`, `*.vue`, `*.svelte`, `*.astro`, `*.hbs`, `*.njk`, `*.liquid`, `*.ejs`, `*.erb`, `*.php`, `*.cshtml`, `*.jsp`, `*.twig`, AngularJS/Knockout templates, jQuery code that builds HTML strings, Markdown/MDX rendered to pages.
+- Styles: `*.css`, `*.scss`, `*.less`, CSS-in-JS, Tailwind config (colors, focus styles, `outline: none`, font sizes in `px`, fixed heights, `overflow: hidden`, physical `left`/`right` properties on RTL sites).
 - Scripts that change the page: client-side routing, modals, menus, tabs, carousels, form validation, toasts, anything that adds `role`, `aria-*` or `tabindex`, or listens for `keydown`, `mouseover`, `click` on non-interactive elements.
+- Translations: the i18n library and the locale files (`locales/`, `i18n/`, `*.po`, `*.resx`, `messages_*.properties`), to check that ARIA strings are translated.
 - Media: `<img>`, `<svg>`, `<video>`, `<audio>`, `<iframe>`, and caption/transcript files (`*.vtt`, `*.srt`).
 
 Skip `node_modules/`, build output (`dist/`, `build/`, `.next/`, `out/`) and vendored third-party code, unless the built HTML is the only source. Note the framework, the router, and the shared layout(s): a fault in a layout or shared component affects every page, so report it once and say so.
 
-List the pages (routes) of the site. If there are many, audit every shared layout and component, plus one page of each kind (home, list, detail, form, search, login, error).
+Use the page list from step 0. If there are many pages, audit every shared layout and component, plus one page of each kind (home, list, detail, form, search, login, error).
 
-## 2. Run automated checks, if the site can be served
+### 1b. Check every A and AA criterion
 
-Automated tools find only about a third of WCAG failures, but they find them fast. Try, in this order, and keep going if one is not possible:
-
-1. Build or start the site (look in `package.json` scripts, `README`, `Makefile`). For plain HTML, serve the folder with `npx http-server -p 8080` or `python3 -m http.server 8080`.
-2. Run [axe-core](https://github.com/dequelabs/axe-core) in a headless browser on each page from step 1, tagged for A and AA:
-
-   ```js
-   // a11y-scan.mjs — run with: node a11y-scan.mjs http://localhost:8080/ http://localhost:8080/about
-   import { chromium } from 'playwright';
-   import { readFileSync } from 'node:fs';
-   import { createRequire } from 'node:module';
-   const require = createRequire(import.meta.url);
-   const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-
-   const browser = await chromium.launch();
-   const page = await browser.newPage();
-   for (const url of process.argv.slice(2)) {
-     await page.goto(url, { waitUntil: 'networkidle' });
-     await page.addScriptTag({ content: axeSource });
-     const { violations } = await page.evaluate(() =>
-       axe.run({ runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }));
-     for (const v of violations)
-       for (const n of v.nodes)
-         console.log([url, v.impact, v.id, v.tags.filter(t => /^wcag\d/.test(t)).join(' '), n.target.join(' '), v.help].join('\t'));
-   }
-   await browser.close();
-   ```
-
-   Install with `npm i --no-save axe-core playwright` in a scratch folder if the project doesn't have them. If the project already uses `@axe-core/playwright`, `pa11y`, `jest-axe` or Lighthouse, use that instead.
-3. In the same browser, also check what axe can't fully see:
-   - Reflow: set the viewport to 320×256 CSS px and look for horizontal scrolling (`document.documentElement.scrollWidth > innerWidth`) and cut-off content (1.4.10).
-   - Text spacing: inject `* { line-height:1.5 !important; letter-spacing:.12em !important; word-spacing:.16em !important } p { margin-bottom:2em !important }` and look for clipped or overlapping text (1.4.12).
-   - Keyboard: press Tab through the page, record `document.activeElement` each time, and check the order is logical, every control is reached, focus is visible, nothing traps focus, and focus is never hidden under a sticky header or cookie banner (2.1.1, 2.1.2, 2.4.3, 2.4.7, 2.4.11).
-   - Zoom: set the page to 200% text size and look for lost content (1.4.4).
-
-If the site can't be built or served, say so in the report and do the audit from the code alone.
-
-## 3. Check every A and AA criterion in the code
-
-Go through [references/wcag-22-a-aa.md](references/wcag-22-a-aa.md) criterion by criterion. For each one, search the code for the patterns listed there, read the matching places, and decide: **Pass**, **Fail**, **Not applicable** (the site has no such content, e.g. no video), or **Needs manual check** (only a person can decide, e.g. whether alt text is meaningful or captions are accurate).
-
-Then do the two focused passes below: [Language checks](#language-checks) and [Semantic HTML before ARIA](#semantic-html-before-aria).
+Go through [references/wcag-22-a-aa.md](references/wcag-22-a-aa.md) criterion by criterion. For each one, search the code for the patterns listed there, read the matching places, and decide: **Pass**, **Fail**, **Not applicable** (the site has no such content, e.g. no video), **Needs browser check** (step 4 will decide: contrast over images, reflow, focus order, anything that depends on the rendered page), or **Needs manual check** (only a person can decide, e.g. whether alt text is meaningful or captions are accurate).
 
 Rules for deciding:
 
-- Report a failure only with evidence: a file and line, or a page and element. Quote the offending code.
-- Confirm in the rendered page when you can; a component may get its label from a prop at the call site.
+- Report a failure only with evidence: a file and line. Quote the offending code. The baseline axe and page-check results can back it up.
+- Follow the data: a component may get its label from a prop at the call site, or from a translation key.
+- Mark each finding's **confidence**: *certain* (the code plainly fails) or *likely* (it probably fails, but the rendered page could prove otherwise). Only *certain* findings are fixed in step 2; *likely* ones wait for step 4 to confirm.
 - Group repeated failures by root cause: one finding for "`<IconButton>` has no accessible name" with the list of places, not fifty findings.
-- Don't count what is only a best practice as a WCAG failure. Report it as a finding with severity **Minimal** and mark it "best practice".
+- Don't count what is only a best practice as a WCAG failure. Report it with severity **Minimal** and mark it "best practice".
 - 4.1.1 Parsing was removed in WCAG 2.2; don't fail anything under it.
 
-### Language checks
+### 1c. Language checks
 
 Do this pass on every page and shared component. Find the page language first: `<html lang>`, the i18n setup (`i18next`, `react-intl`, `next-intl`, `vue-i18n`, `locales/` folders), and the actual text on the page.
 
@@ -101,7 +101,7 @@ Do this pass on every page and shared component. Find the page language first: `
 
 Language findings are never lower than **Moderate** when a screen reader would read a control's name in the wrong language. Missing or wrong `<html lang>` is **Serious**.
 
-### Semantic HTML before ARIA
+### 1d. Semantic HTML before ARIA
 
 Follow the [first rule of ARIA use](https://www.w3.org/TR/using-aria/#rule1): if a native HTML element has the role and behavior you need, use it instead of adding ARIA to a generic element. Native elements bring keyboard support, focus, states and names for free; ARIA only changes what is announced.
 
@@ -132,7 +132,7 @@ Severity of these findings depends on what is broken. A `<div role="button">` th
 
 When the fix needs ARIA (no native element exists: tabs, tree, menu bar, combobox), follow the [ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/patterns/) pattern for keyboard behavior and states.
 
-## 4. Grade each finding
+### 1e. Grade each finding
 
 Grade every finding on this scale, from Severe to Minimal. Use the effect on users, not the criterion's level: an A criterion can produce a Minor finding and an AA one a Severe finding.
 
@@ -144,153 +144,28 @@ Grade every finding on this scale, from Severe to Minimal. Use the effect on use
 | **Minor** | An annoyance, or affects little content. | Decorative image announced; a heading level skipped; one tooltip not dismissible with Esc; one target slightly under 24×24px. |
 | **Minimal** | Best practice, robustness, or polish. Not a WCAG failure on its own. | `<div role="button">` that does work by keyboard (use `<button>`); redundant ARIA roles; RTL styling with physical instead of logical CSS properties; AAA improvements. |
 
-## 5. Score and grade the site
+### 1f. Write the phase 1 reports
 
-Compute a score out of 100, in the spirit of Lighthouse's accessibility score, so runs can be compared over time.
+Write `a11y-audit/1-static-audit.md` and `a11y-audit/1-static-fixes.md` using the templates and the scoring in [references/reports.md](references/reports.md). The phase 1 score is **provisional**: it is based on code alone, and the criteria marked "Needs browser check" are not scored yet. Give the user a short summary in chat: score, grade, the most serious problems, and the number of fixes by severity.
 
-1. Start at **100**.
-2. For each finding (grouped by root cause, as in step 3), subtract its weight: **Severe 15**, **Serious 8**, **Moderate 4**, **Minor 2**, **Minimal 0.5**.
-3. If a finding affects every page (a shared layout or component), multiply its weight by **1.5**.
-4. Floor at 0 and round to a whole number.
+## 2. Fix
 
-Turn the score into a letter grade, and cap it by the worst finding:
+1. **Ask first.** Show the fixes report summary and ask which fixes to apply: all *certain* fixes (the default suggestion), only Severe and Serious, or a chosen list. Don't apply *likely* fixes yet.
+2. Work on a branch. Apply fixes in the order of `1-static-fixes.md`, Severe first, in the source (components, layouts, templates, locale files), never in built output.
+3. **Commit in small groups**: one commit per severity level, or per shared component, with the fix IDs in the message (`a11y: FIX-001..FIX-004 replace clickable divs with buttons`). A fix that breaks something can then be reverted alone.
+4. Keep the look the same. Native elements bring browser default styles: when swapping `<div>` for `<button>`, reset them (`button.x { all: unset; box-sizing: border-box; cursor: pointer; }` or the project's own reset class) and then add a visible `:focus-visible` style back. Headings bring margins; `<fieldset>` brings a border and padding; `<ul>` brings bullets and padding.
+5. Add every new string (ARIA labels, alt text, visually hidden text, live messages, error text) to **every** locale file, in that language, through the project's i18n. Mark translations you aren't sure of "check translation" in the fixes report.
+6. Don't change behavior beyond the fix, and don't upgrade dependencies to make a fix easier.
+7. Mark each applied fix in `1-static-fixes.md` (✅ and the commit).
 
-| Score | Grade | Lighthouse-style band |
-| --- | --- | --- |
-| 95–100 | **A+** | green |
-| 90–94 | **A** | green |
-| 80–89 | **B** | orange |
-| 65–79 | **C** | orange |
-| 50–64 | **D** | orange |
-| 0–49 | **F** | red |
+## 3. Regression check
 
-- Any **Severe** finding caps the grade at **C**.
-- Any **Serious** finding caps the grade at **B**.
+Follow the "Regression check" part of [references/baseline-and-regression.md](references/baseline-and-regression.md): rebuild and restart the app, run the same tests, build and lint as the baseline, take the same screenshots and compare them with `scripts/compare.cjs`, and do a quick keyboard pass on the pages you changed. Every visual change must be explained by a fix (for example "button now has the reset style") or fixed. Write `a11y-audit/3-regression-check.md`. Don't start step 4 while something the fixes broke is still broken.
 
-Also state the **conformance level reached**, separately from the grade:
+## 4. Browser audit
 
-- **WCAG 2.2 AA**: no A or AA criterion fails.
-- **WCAG 2.2 A**: no A criterion fails, but some AA criterion does.
-- **Not conformant**: at least one A criterion fails.
+Follow [references/browser-audit.md](references/browser-audit.md): run `scripts/axe-scan.cjs` and `scripts/page-checks.cjs` on the fixed app, check by hand what the scripts can only point at, confirm or drop the *likely* findings from phase 1, and decide every "Needs browser check" criterion. Then write `a11y-audit/4-browser-audit.md` (the final report, with the full score, the grade, the conformance level, and before/after numbers against the baseline) and `a11y-audit/4-browser-fixes.md` for what is left, using [references/reports.md](references/reports.md).
 
-Criteria marked "Needs manual check" don't change the score, but the report must say that the conformance level holds only if those checks pass.
+## 5. Second round
 
-Give a per-principle sub-score too (Perceivable, Operable, Understandable, Robust), computed the same way from the findings under each principle, so it's clear where the problems are.
-
-## 6. Write the audit report
-
-Write `accessibility-audit.md` in the repo root (or where the user asks), and give a short summary in chat with the score, grade, level and top problems. Use this layout:
-
-```markdown
-# Accessibility audit: <site name>
-
-Standard: WCAG 2.2, Level A and AA · Date: <date> · Scope: <pages/components audited> · Page language(s): <he, en …> · Method: code review + axe-core <version> (or "code review only, because …")
-
-## Score
-
-| Score | Grade | Conformance level |
-| --- | --- | --- |
-| **72 / 100** | **C** (capped by 1 Severe finding) | Not conformant (fails 3 Level A criteria) |
-
-| Perceivable | Operable | Understandable | Robust |
-| --- | --- | --- | --- |
-| 80 | 61 | 88 | 76 |
-
-Findings: Severe 1 · Serious 2 · Moderate 4 · Minor 3 · Minimal 5
-Criteria: 9 failed · 30 passed · 12 not applicable · 4 need manual check
-
-## Summary
-
-<One paragraph: the state of the site, who is most affected, and the 3–5 most serious problems. State that the level reached depends on the manual checks.>
-
-## Findings
-
-<All findings, ordered Severe → Serious → Moderate → Minor → Minimal, then by criterion number.>
-
-### [Severe] A11Y-001: <short title>
-
-**Criteria:** 2.1.1 Keyboard (A), 4.1.2 Name, Role, Value (A)
-**Affects:** <keyboard users, screen reader users, …> · <every page / N pages / one page>
-**Problem:** <what is wrong and what the user experiences>
-**Where:** `src/components/Menu.tsx:42` (and 6 more, listed in the fixes report)
-**Code:**
-<the offending snippet>
-
-## Needs manual check
-
-<Criteria only a person can judge, each with what to check and where.>
-
-## All criteria
-
-| # | Criterion | Level | Result | Findings |
-| --- | --- | --- | --- | --- |
-| 1.1.1 | Non-text Content | A | Fail | A11Y-004 |
-| … every one of the 55 A and AA criteria … |
-
-## Scoring
-
-<The deductions, one line per finding (ID, severity, weight, ×1.5 if site-wide), so the score can be checked and recomputed.>
-```
-
-## 7. Write the fixes report for an agent
-
-Write `accessibility-fixes.md` next to the audit report. It is a work list for a coding agent (or a developer): each item must be doable on its own, without reading the audit report. Order the tasks **Severe → Serious → Moderate → Minor → Minimal**; inside a severity, put fixes to shared layouts and components first, since they fix many pages at once.
-
-```markdown
-# Accessibility fixes: <site name>
-
-From: accessibility-audit.md (<date>, score <n>, grade <g>)
-Page language(s): <he (rtl), en> · i18n: <library and where strings live, e.g. `src/locales/he.json`>
-
-## How to work through this list
-
-- Do the tasks in order. Each task lists the files to change, the current code, the target code, and how to verify.
-- Fix the source component or layout, not built output.
-- Use native HTML elements before ARIA (see the task notes).
-- Put every new user-facing or screen-reader string (aria-label, alt, sr-only text, live messages) in the i18n files for every locale, not hard-coded, and in the page's language.
-- After each task, run the verification step. After all tasks, re-run the audit.
-
-## Severe
-
-### FIX-001 [Severe] Replace clickable divs in the main menu with buttons (A11Y-001)
-
-**Criteria:** 2.1.1 (A), 4.1.2 (A)
-**Files:**
-- `src/components/Menu.tsx:42`
-- `src/components/MenuItem.tsx:10`
-
-**Current:**
-<div class="menu-toggle" onClick={toggle}><Icon name="menu" /></div>
-
-**Target:**
-<button type="button" class="menu-toggle" aria-expanded={open} aria-controls="main-menu" onClick={toggle}>
-  <Icon name="menu" aria-hidden="true" />
-  <span class="sr-only">{t('menu.open')}</span>  {/* he.json: "פתח תפריט" */}
-</button>
-
-**Also:** add `menu.open` to `src/locales/he.json` ("פתח תפריט") and `src/locales/en.json` ("Open menu"). Remove now-unneeded `role`/`tabindex`/key handlers. Keep the CSS class and make sure the button's default styles are reset.
-**Verify:** Tab reaches the button, Enter and Space open the menu, `aria-expanded` toggles, axe reports no `button-name` violation, the screen reader announces "פתח תפריט, לחצן, מכווץ" on the Hebrew page.
-**Effort:** S (under 30 min) · **Risk:** low
-
-## Serious
-…
-## Moderate
-…
-## Minor
-…
-## Minimal
-…
-```
-
-Rules for writing fix tasks:
-
-- One task per root cause. List every file and line it touches.
-- **Target code must use semantic HTML** where a native element exists (see [Semantic HTML before ARIA](#semantic-html-before-aria)); add ARIA only for what HTML can't express (`aria-expanded`, `aria-controls`, `aria-current`, `aria-live`, APG widget patterns).
-- **Target strings must be in the page's language.** Write the actual translated text for each locale the site has (e.g. Hebrew for a Hebrew page) and say which i18n file and key to put it in. If the site has no i18n setup, write the string in the language of the page's visible text. If you're not sure of a translation, give your best one and mark it "check translation".
-- Give a concrete verification step: a keyboard action, an axe rule that should pass, a contrast ratio to reach, or what a screen reader should announce.
-- Estimate effort (S under 30 min, M under half a day, L more) and risk of breaking something (low/medium/high).
-- Don't propose a fix that removes content or a feature to pass a check, unless no other fix exists; then say so.
-
-## 8. Fixes (only if asked)
-
-If the user asks you to fix the problems, work through `accessibility-fixes.md` in order, Severe first, in the source (the component or layout, not the built output). After fixing, run step 2 again, update both reports (results, score and grade), and mark each fix task done.
+If the user wants the remaining issues fixed, apply `4-browser-fixes.md` as in step 2, then repeat step 3 (against the same baseline screenshots, explaining each change) and step 4. Update the score history in `4-browser-audit.md`. Stop when no A or AA criterion fails, or when the user says so.
