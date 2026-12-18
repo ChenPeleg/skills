@@ -45,6 +45,14 @@ On older versions, use two steps:
 /plugin install chen-skills@chenpeleg-skills
 ```
 
+**Only the accessibility audit.** The same marketplace has a second plugin, `accessibility-audit`, that holds just that skill:
+
+```
+/plugin install accessibility-audit --marketplace ChenPeleg/skills
+```
+
+or `/plugin install accessibility-audit@chenpeleg-skills` after adding the marketplace. Install one plugin or the other, not both, or the skill loads twice.
+
 Inside the plugin, skills are prefixed with the plugin name, for example `chen-skills:where-to-put-skills`. If you also copied a skill into `~/.claude/skills/`, remove that copy so you don't load it twice.
 
 **Getting updates.** New versions are picked up when the version in [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) changes. To update:
