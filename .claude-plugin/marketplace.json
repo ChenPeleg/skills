@@ -11,7 +11,7 @@
       "name": "accessibility-audit",
       "source": "./skills/accessibility-audit",
       "strict": false,
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Only the accessibility audit skill: audits a website for WCAG 2.2 Level A and AA, with a Lighthouse-style score, fix lists an agent can work through, and checks for the page's language (Hebrew, RTL).",
       "skills": ["./"]
     }

@@ -81,7 +81,7 @@ Criteria: 9 failed · 30 passed · 8 not applicable · 4 need browser check · 4
 
 <One paragraph: the state of the site, who is most affected, the 3–5 most serious problems, and (final only) what the fixes changed. Say that the level reached depends on the manual checks.>
 
-**Why AA matters:** WCAG 2.2 AA includes every Level A and AA criterion of WCAG 2.0 and 2.1. The laws and standards that set the bar for websites point to one of those: for example the European Accessibility Act (through EN 301 549), the US ADA (Title II rule) and Section 508, and in Israel IS 5568 under the equal-rights regulations. Name the ones that apply to the site if the user said where it operates. This report is a technical audit, not legal advice.
+**Why AA matters:** WCAG 2.2 AA includes every Level A and AA criterion of WCAG 2.0 and 2.1. The laws and standards that set the bar for websites point to one of those: for example the European Accessibility Act (through EN 301 549), the US ADA (Title II rule) and Section 508, and in Israel IS 5568 (WCAG 2.0 AA with national changes, see the Israel section) under the service accessibility regulations. Name the ones that apply to the site if the user said where it operates. This report is a technical audit, not legal advice.
 
 ## Findings
 
@@ -100,6 +100,25 @@ Criteria: 9 failed · 30 passed · 8 not applicable · 4 need browser check · 4
 ## Fixed since phase 1 (final only)
 
 <Each phase 1 finding that the fixes resolved, with its fix ID, and the phase 1 findings dropped after the browser check (with why).>
+
+## Israel: IS 5568 and regulation 35 (Hebrew or Israeli sites only)
+
+<From references/israel-is-5568.md. Not part of the WCAG score.>
+
+| Requirement | Result | Notes |
+| --- | --- | --- |
+| Accessibility statement exists (35ה) | Pass / Fail | <URL> |
+| Linked in a prominent place on every page | Pass / Fail | <where the link is> |
+| Lists the adjustments made, and the standard and level | Pass / Fail | |
+| Accessibility coordinator's details | Pass / Fail / Not required | |
+| A way to ask for accessibility or report a problem | Pass / Fail | |
+| Exemption and alternative accessibility stated | Pass / Fail / No exemption | |
+| Date of last update | <date> / missing | |
+| 2.4.10 Section Headings (AA in IS 5568) | Pass / Fail | <findings> |
+| 1.2.4, 1.2.5 (AAA in IS 5568) | <WCAG result>; not required for IS 5568 | |
+| 3.1.2 (not required on Hebrew pages in IS 5568) | <WCAG result>; not required for IS 5568 | |
+
+**IS 5568 AA:** <Met / Not met>, based on the WCAG results plus the national changes above. The statement is a separate legal requirement under regulation 35ה.
 
 ## Needs manual check
 

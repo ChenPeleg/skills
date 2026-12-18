@@ -1,6 +1,6 @@
 ---
 name: accessibility-audit
-description: Audit a website for WCAG 2.2 Level A and AA conformance in two phases. First gets the app running (including old apps, with the user's help when needed) and records a baseline of screenshots, tests and automated scans. Phase 1 is a static audit of the code (HTML, templates, JSX/TSX, Vue, Svelte, CSS, scripts) against every A and AA criterion; its fixes are applied after the user approves, then checked against the baseline so nothing in the app or its styling broke. Phase 2 is a browser audit with Playwright and axe-core (keyboard, focus, reflow, zoom, text spacing, contrast). Each phase writes an audit report with a Lighthouse-style 0–100 score and grade, and a fixes report an agent can work through, graded from Severe to Minimal. Puts special weight on page language (lang, RTL, ARIA labels and alt text in the page's language, e.g. Hebrew) and on semantic HTML over ARIA. Use when asked for an accessibility audit, an a11y review, a WCAG or "A/AA" compliance check, or whether a site is accessible.
+description: Audit a website for WCAG 2.2 Level A and AA conformance in two phases. First gets the app running (including old apps, with the user's help when needed) and records a baseline of screenshots, tests and automated scans. Phase 1 is a static audit of the code (HTML, templates, JSX/TSX, Vue, Svelte, CSS, scripts) against every A and AA criterion; its fixes are applied after the user approves, then checked against the baseline so nothing in the app or its styling broke. Phase 2 is a browser audit with Playwright and axe-core (keyboard, focus, reflow, zoom, text spacing, contrast). Each phase writes an audit report with a Lighthouse-style 0–100 score and grade, and a fixes report an agent can work through, graded from Severe to Minimal. Puts special weight on page language (lang, RTL, ARIA labels and alt text in the page's language, e.g. Hebrew) and on semantic HTML over ARIA. For Israeli sites, also checks the national changes in IS 5568 and the accessibility statement required by regulation 35ה. Use when asked for an accessibility audit, an a11y review, a WCAG or "A/AA" compliance check, or whether a site is accessible.
 license: MIT
 ---
 
@@ -153,7 +153,11 @@ Grade every finding on this scale, from Severe to Minimal. Use the effect on use
 | **Minor** | An annoyance, or affects little content. | Decorative image announced; a heading level skipped; one tooltip not dismissible with Esc; one target slightly under 24×24px. |
 | **Minimal** | Best practice, robustness, or polish. Not a WCAG failure on its own. | `<div role="button">` that does work by keyboard (use `<button>`); redundant ARIA roles; RTL styling with physical instead of logical CSS properties; AAA improvements. |
 
-### 1f. Write the phase 1 reports
+### 1f. Israeli sites: IS 5568 and the accessibility statement
+
+If the site is in Hebrew, has a Hebrew version, or serves people in Israel, also follow [references/israel-is-5568.md](references/israel-is-5568.md). Israel's standard, IS 5568, is WCAG 2.0 AA with a few national changes: it adds **2.4.10 Section Headings** at AA, drops 1.2.4 and 1.2.5 to AAA, and doesn't require 3.1.2 on Hebrew pages. Regulation 35ה also requires an **accessibility statement** (הצהרת נגישות) in a prominent place, with the adjustments made, the accessibility coordinator's details and a way to report problems. Report these in a separate "Israel" section of the audit report; they don't change the WCAG score.
+
+### 1g. Write the phase 1 reports
 
 Write `a11y-audit/1-static-audit.md` and `a11y-audit/1-static-fixes.md` using the templates and the scoring in [references/reports.md](references/reports.md). The phase 1 score is **provisional**: it is based on code alone, and the criteria marked "Needs browser check" are not scored yet. Give the user a short summary in chat: score, grade, the most serious problems, and the number of fixes by severity.
 

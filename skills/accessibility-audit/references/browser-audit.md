@@ -26,6 +26,7 @@ node $S/page-checks.cjs --out ../after-fixes/checks.json        --urls-file ../p
 | Toggle states (`--toggle-states`) | 4.1.2, 2.1.1 | Presses Enter on each toggle button (`aria-expanded`/`aria-pressed`) and reports those whose state didn't change: the attribute is never updated, or Enter does nothing. Skips submit buttons, links and names like delete/send/pay. Off by default; use it on a dev or staging server only |
 | Target size | 2.5.8 | Interactive elements under 24×24 CSS px (inline links in text are skipped) |
 | Positive tabindex, live regions | 2.4.3, 4.1.3 | `tabindex` > 0, and which live regions exist |
+| Accessibility statement links | IS 5568 / regulation 35ה (Israel) | Links that look like a link to an accessibility statement ("הצהרת נגישות", `accessibility` in the address), whether they are visible and in the header or footer. See [israel-is-5568.md](israel-is-5568.md) |
 
 Run page-checks with `--toggle-states` here (the app is a local or staging copy). Every page-checks result is a **candidate**: look at it before reporting it. For example, a small target may pass by the spacing exception, a backwards jump may be a correct skip link, and an English word on a Hebrew page may be a brand name.
 

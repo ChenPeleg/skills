@@ -40,7 +40,7 @@ Claude will:
 4. Ask before fixing anything, then fix in small commits and check that nothing in the app or its look broke.
 5. Test the running site in a browser and write the final report, `a11y-audit/4-browser-audit.md`.
 
-Findings are graded from Severe to Minimal. The skill pays special attention to Hebrew and other right-to-left pages, for example checking that screen-reader labels are in the page's language.
+Findings are graded from Severe to Minimal. The skill pays special attention to Hebrew and other right-to-left pages, for example checking that screen-reader labels are in the page's language. For Israeli sites it also checks the Israeli standard (IS 5568) and the accessibility statement (הצהרת נגישות) the regulations require.
 
 ## Update
 

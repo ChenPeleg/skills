@@ -9,6 +9,8 @@
 //   - clickable elements that can't be focused (div onClick)     (2.1.1, 4.1.2)
 //   - hidden elements that still get focus: closed menus, off-screen
 //     drawers, carousel slides, aria-hidden content               (2.4.3, 2.4.7, 4.1.2)
+//   - links to an accessibility statement (הצהרת נגישות), for Israeli
+//     sites (IS 5568 / regulation 35ה)
 //   - with --toggle-states: buttons whose aria-expanded/aria-pressed
 //     doesn't change when pressed with Enter                       (4.1.2, 2.1.1)
 //   - target size under 24x24 CSS px                               (2.5.8)
@@ -141,9 +143,14 @@ function clippedText() {
         }
         const positiveTabindex = [...document.querySelectorAll('[tabindex]')].filter(el => Number(el.getAttribute('tabindex')) > 0).map(el => `${describe(el)} tabindex=${el.getAttribute('tabindex')}`);
         const liveRegions = [...document.querySelectorAll('[aria-live], [role=status], [role=alert], [role=log], output')].map(describe);
+        // Accessibility statement links (Israel, regulation 35ה): by text or address.
+        const statementLinks = [...document.querySelectorAll('a[href]')].filter(a => {
+          const text = ((a.getAttribute('aria-label') || '') + ' ' + (a.innerText || '')).trim();
+          return /הצהרת\s*נגישות|נגישות|accessibility/i.test(text) || /accessib|negishut|%D7%A0%D7%92%D7%99%D7%A9%D7%95%D7%AA/i.test(a.getAttribute('href'));
+        }).map(a => ({ text: ((a.getAttribute('aria-label') || a.innerText || '').trim().replace(/\s+/g, ' ')).slice(0, 60), href: a.href, visible: isVisible(a), inFooterOrHeader: !!a.closest('footer, header, [role=contentinfo], [role=banner]') })).slice(0, 10);
         return {
           page: { lang: lang || null, langValid: /^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/.test(lang), dir: html.getAttribute('dir') || getComputedStyle(html).direction, rtlLanguage: rtlLangs.includes(base), bodyTextScript: bodyScript, title: document.title, viewportMeta: vp, zoomBlocked: /user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0*)?\b/.test(vp) },
-          wrongLanguage, clickableNotFocusable: clickableNotFocusable.slice(0, 40), smallTargets: smallTargets.slice(0, 40), positiveTabindex, liveRegions,
+          wrongLanguage, statementLinks, clickableNotFocusable: clickableNotFocusable.slice(0, 40), smallTargets: smallTargets.slice(0, 40), positiveTabindex, liveRegions,
         };
       }));
       if (res.page.rtlLanguage && res.page.dir !== 'rtl') res.page.warning = 'RTL language without dir="rtl"';
@@ -288,6 +295,7 @@ function clippedText() {
       const k = res.keyboard;
       console.log(`\n${url}`);
       console.log(`  lang=${res.page.lang} dir=${res.page.dir} title="${res.page.title}"${res.page.zoomBlocked ? '  ZOOM BLOCKED' : ''}${res.page.warning ? '  ' + res.page.warning : ''}`);
+      console.log(`  accessibility statement links: ${res.statementLinks.length ? res.statementLinks.map(l => '"' + l.text + '"').join(', ') : 'none'}`);
       console.log(`  wrong-language texts: ${res.wrongLanguage.length}  clickable but not focusable: ${res.clickableNotFocusable.length}  small targets: ${res.smallTargets.length}  positive tabindex: ${res.positiveTabindex.length}`);
       console.log(`  reflow 320px: ${res.reflow320.horizontalScroll ? 'HORIZONTAL SCROLL' : 'ok'}  zoom 200%: ${res.zoom200.horizontalScroll ? 'HORIZONTAL SCROLL' : 'ok'}  text spacing clipped: ${res.textSpacingClipped.length}`);
       console.log(`  keyboard: ${k.tabStops}/${k.focusableCount} stops, no visible focus: ${k.noVisibleFocusChange.length}, obscured: ${k.obscured.length}, hidden but focusable: ${k.hiddenFocusable.length}, not reached: ${k.notReached.length}${k.trapSuspected ? ', TRAP? ' + k.trapSuspected : ''}`);
