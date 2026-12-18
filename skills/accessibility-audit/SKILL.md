@@ -45,7 +45,14 @@ Two things get extra weight in every step, because they are often missed:
   node $S/axe-scan.cjs                # prints its usage if everything loads
   ```
   If the project already has Playwright, the scripts can use it; axe-core still has to be installed where you run them.
-- Every script takes `--storage-state auth.json` for pages behind a login, and `--ignore-https-errors` for self-signed dev certificates. They only load pages and press Tab; they never click or submit, so they are safe to run against a staging server.
+- Every script takes `--storage-state auth.json` for pages behind a login, and `--ignore-https-errors` for self-signed dev certificates. By default they only load pages and press Tab; they never click or submit, so they are safe to run against a staging server. The one exception is `page-checks.cjs --toggle-states` in step 4, which presses Enter on menu and toggle buttons (never submit buttons, links, or buttons named delete, send or pay).
+
+## Scope
+
+Before step 0, agree with the user on what to audit: the whole site, some pages (URLs or routes), or some folders or components. If they named nothing, ask; audit the whole site only when they say so. Write the scope at the top of every report.
+
+- Audit and score only what is in scope. A shared layout or component used by in-scope pages is in scope.
+- Fix only files in scope. Problems found outside it (a shared package, a third-party widget, a page the user excluded) are listed under "Out of scope" in the report, not fixed and not scored.
 
 ## 0. Run the app and take a baseline
 
@@ -85,6 +92,8 @@ Rules for deciding:
 - Group repeated failures by root cause: one finding for "`<IconButton>` has no accessible name" with the list of places, not fifty findings.
 - Don't count what is only a best practice as a WCAG failure. Report it with severity **Minimal** and mark it "best practice".
 - 4.1.1 Parsing was removed in WCAG 2.2; don't fail anything under it.
+- **Not checked is never Pass.** If a file type couldn't be read (markup built at runtime, a template language you can't follow), a page didn't load, or a script failed or skipped something, the affected criteria are "Needs browser check" or "Needs manual check", and the report lists what wasn't checked and why. Never count something as passing because no tool complained about it.
+- **Don't invent content.** Some fixes need words only the site owner knows: the alt text of an informative image, the text of a vague link, a page `<title>`, an `<h1>`, a button whose purpose isn't clear from the code, captions and transcripts. Write the fix with a placeholder and the tag **Needs content**, and ask the user. Propose text only when the purpose is plain from the code and the page (an icon button that calls `closeDialog()` is "סגור"/"Close"), and mark it "check wording".
 
 ### 1c. Language checks
 
@@ -156,7 +165,9 @@ Write `a11y-audit/1-static-audit.md` and `a11y-audit/1-static-fixes.md` using th
 4. Keep the look the same. Native elements bring browser default styles: when swapping `<div>` for `<button>`, reset them (`button.x { all: unset; box-sizing: border-box; cursor: pointer; }` or the project's own reset class) and then add a visible `:focus-visible` style back. Headings bring margins; `<fieldset>` brings a border and padding; `<ul>` brings bullets and padding.
 5. Add every new string (ARIA labels, alt text, visually hidden text, live messages, error text) to **every** locale file, in that language, through the project's i18n. Mark translations you aren't sure of "check translation" in the fixes report.
 6. Don't change behavior beyond the fix, and don't upgrade dependencies to make a fix easier.
-7. Mark each applied fix in `1-static-fixes.md` (✅ and the commit).
+7. **Fixes tagged Needs content** wait for the user's text. Don't fill them with made-up wording to get the finding closed.
+8. **Contrast fixes go in the design system.** Change the color token, CSS variable or theme value that drives the color, not a one-off hex on one element, so the fix holds everywhere. Contrast changes the look, so show the user the old and new colors (and the ratios) before applying, and leave the choice of shade to them if the brand colors are strict.
+9. Mark each applied fix in `1-static-fixes.md` (✅ and the commit).
 
 ## 3. Regression check
 
@@ -168,4 +179,13 @@ Follow [references/browser-audit.md](references/browser-audit.md): run `scripts/
 
 ## 5. Second round
 
-If the user wants the remaining issues fixed, apply `4-browser-fixes.md` as in step 2, then repeat step 3 (against the same baseline screenshots, explaining each change) and step 4. Update the score history in `4-browser-audit.md`. Stop when no A or AA criterion fails, or when the user says so.
+If the user wants the remaining issues fixed, apply `4-browser-fixes.md` as in step 2, then repeat step 3 (against the same baseline screenshots, explaining each change) and step 4. Update the score history in `4-browser-audit.md`, with the number of open findings by severity after each round, so progress is visible.
+
+Stop at the first of these:
+
+- No A or AA criterion fails.
+- **Three rounds** of fixing (phase 1 fixes count as round 1), unless the user asks for more.
+- **No progress**: a round closes no finding, or the same findings come back. They probably need a design decision, real content or a change outside the scope; list them for the user rather than trying again.
+- The user says so.
+
+Whatever is left goes in `4-browser-fixes.md` with the reason it is still open.

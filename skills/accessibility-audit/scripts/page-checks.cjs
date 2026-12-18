@@ -7,12 +7,18 @@
 //   - keyboard walk with Tab: order, traps, focus indicator,
 //     focus hidden under sticky/fixed content, unreachable controls (2.1.1, 2.1.2, 2.4.3, 2.4.7, 2.4.11)
 //   - clickable elements that can't be focused (div onClick)     (2.1.1, 4.1.2)
+//   - hidden elements that still get focus: closed menus, off-screen
+//     drawers, carousel slides, aria-hidden content               (2.4.3, 2.4.7, 4.1.2)
+//   - with --toggle-states: buttons whose aria-expanded/aria-pressed
+//     doesn't change when pressed with Enter                       (4.1.2, 2.1.1)
 //   - target size under 24x24 CSS px                               (2.5.8)
 //   - language of screen-reader text: aria-label, alt, title,
 //     placeholder, visually hidden text in another script than
 //     the page language (e.g. English labels on a Hebrew page)     (3.1.2, 4.1.2, 2.5.3)
 // Every result is a candidate for a finding: look at it before reporting it.
-// Usage: node page-checks.cjs --out a11y/baseline/checks.json [--max-tabs 150] url... | --urls-file pages.txt
+// Usage: node page-checks.cjs --out a11y/baseline/checks.json [--max-tabs 150] [--toggle-states] url... | --urls-file pages.txt
+// By default the script only loads pages and presses Tab. --toggle-states also presses Enter on toggle buttons
+// (aria-expanded / aria-pressed, never submit buttons or links): use it on a dev or staging server only.
 // All scripts also take --storage-state auth.json (saved login) and --ignore-https-errors (self-signed dev certs).
 const { load, args, open, writeJson, contextOptions } = require('./_lib.cjs');
 const { chromium } = load('playwright');
@@ -175,11 +181,27 @@ function clippedText() {
           const now = [s.outlineStyle, s.outlineWidth, s.outlineColor, s.boxShadow, s.borderColor, s.borderWidth, s.backgroundColor, s.color, s.textDecorationLine, a.boxShadow, a.outlineStyle, a.backgroundColor, b.boxShadow, b.outlineStyle, b.backgroundColor].join('|');
           const before = window.__a11ySig.get(el);
           const r = el.getBoundingClientRect();
+          // Focus on something a sighted user can't see: closed menu, off-canvas drawer, hidden slide, aria-hidden content.
+          // (A skip link that appears on focus is fine: this is measured while it has focus.)
+          const hiddenWhy = (() => {
+            if (el.closest('[aria-hidden="true"]')) return 'inside aria-hidden="true"';
+            if (r.width < 2 || r.height < 2) return 'zero size';
+            for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+              const c = getComputedStyle(n);
+              if (c.visibility === 'hidden') return 'visibility: hidden';
+              if (Number(c.opacity) === 0) return 'opacity: 0' + (n !== el ? ' on ' + describe(n) : '');
+            }
+            // The browser scrolls a focused element into view; if it is still outside the window, nobody can see it.
+            if (r.right <= 0 || r.left >= innerWidth || r.bottom <= 0 || r.top >= innerHeight) return 'off-screen';
+            return null;
+          })();
           // 2.4.11: is any part of the element visible, or is it fully under other content?
           const pts = [[r.left + r.width / 2, r.top + r.height / 2], [r.left + 2, r.top + 2], [r.right - 2, r.top + 2], [r.left + 2, r.bottom - 2], [r.right - 2, r.bottom - 2]];
           const hits = pts.map(([x, y]) => (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) ? document.elementFromPoint(x, y) : null);
-          const visiblePart = hits.some(h => h && (h === el || el.contains(h) || h.contains(el)));
-          const cover = hits.find(h => h && !(h === el || el.contains(h) || h.contains(el)));
+          // Ignore transparent layers on top (opacity 0 / visibility hidden): they don't hide anything.
+          const seen = h => { for (let n = h; n; n = n.parentElement) { const c = getComputedStyle(n); if (Number(c.opacity) === 0 || c.visibility === 'hidden') return false; } return true; };
+          const visiblePart = hits.some(h => h && (h === el || el.contains(h) || h.contains(el) || !seen(h)));
+          const cover = hits.find(h => h && !(h === el || el.contains(h) || h.contains(el)) && seen(h));
           const coverFixed = cover && (() => { for (let n = cover; n; n = n.parentElement) { const p = getComputedStyle(n).position; if (p === 'fixed' || p === 'sticky') return describe(n); } return null; })();
           return {
             element: describe(el), index: window.__a11yIdx.has(el) ? window.__a11yIdx.get(el) : null,
@@ -187,7 +209,8 @@ function clippedText() {
             role: el.getAttribute('role') || el.tagName.toLowerCase(),
             focusStyleChanged: before === undefined ? null : before !== now,
             focusVisibleMatches: (() => { try { return el.matches(':focus-visible'); } catch (_) { return null; } })(),
-            obscured: !visiblePart, obscuredBy: !visiblePart ? (coverFixed || (cover ? describe(cover) : 'off-screen')) : null,
+            hidden: hiddenWhy,
+            obscured: !hiddenWhy && !visiblePart, obscuredBy: !hiddenWhy && !visiblePart ? (coverFixed || (cover ? describe(cover) : 'off-screen')) : null,
             top: Math.round(r.top), left: Math.round(r.left),
           };
         });
@@ -206,10 +229,45 @@ function clippedText() {
       kb.trapSuspected = steps.some(s => s.trap) ? steps.find(s => s.trap).element : (steps.length >= maxTabs ? `stopped after ${maxTabs} tabs without completing a cycle: check for a trap or raise --max-tabs` : null);
       kb.noVisibleFocusChange = steps.filter(s => s.focusStyleChanged === false).map(s => `${s.element}${s.name ? ' "' + s.name + '"' : ''}`);
       kb.obscured = steps.filter(s => s.obscured).map(s => `${s.element} under ${s.obscuredBy}`);
+      kb.hiddenFocusable = steps.filter(s => s.hidden).map(s => `${s.element}${s.name ? ' "' + s.name + '"' : ''}: ${s.hidden}`);
       // Order jumps: DOM index going backwards (could be fine for modals/skip links; look at them).
       kb.orderJumpsBack = steps.filter((s, i) => i > 0 && s.index !== null && steps[i - 1].index !== null && s.index < steps[i - 1].index).map(s => s.element);
       kb.notReached = await page.evaluate(r => { const out = []; for (const [el, i] of window.__a11yIdx) if (!r.includes(i)) out.push(el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + ' "' + ((el.getAttribute('aria-label') || el.innerText || '').trim().slice(0, 40)) + '"'); return out.slice(0, 30); }, [...reached]);
       if (kb.trapSuspected) kb.notReached = ['(walk ended early; list not reliable)'];
+
+      // --- toggle states (opt-in): does aria-expanded / aria-pressed change when the button is pressed? ---
+      if (o['toggle-states']) {
+        await open(page, url);
+        const findToggles = () => {
+          const describe = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
+          const risky = /delete|remove|logout|log out|sign out|buy|pay|send|submit|מחק|הסר|התנתק|שלח|קנה|שלם|حذف|إرسال/i;
+          return [...document.querySelectorAll('[aria-expanded], [aria-pressed]')].map((el, i) => {
+            const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
+            const name = (el.getAttribute('aria-label') || el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+            const isButton = el.tagName === 'BUTTON' || el.getAttribute('role') === 'button' || el.tagName === 'SUMMARY';
+            const submits = el.tagName === 'BUTTON' && (el.getAttribute('type') || (el.form ? 'submit' : 'button')) === 'submit';
+            const ok = isButton && !submits && !el.closest('a[href]') && !risky.test(name) && r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !el.disabled;
+            return ok ? { i, element: describe(el), name, attribute: el.hasAttribute('aria-expanded') ? 'aria-expanded' : 'aria-pressed' } : null;
+          }).filter(Boolean).slice(0, 20);
+        };
+        const toggles = await page.evaluate(findToggles);
+        res.toggleStates = [];
+        for (const t of toggles) {
+          await open(page, url);
+          const startUrl = page.url();
+          const h = (await page.$$('[aria-expanded], [aria-pressed]'))[t.i];
+          if (!h) continue;
+          const before = await h.getAttribute(t.attribute);
+          await h.focus();
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(250);
+          if (page.url() !== startUrl) { res.toggleStates.push({ ...t, before, after: null, changed: null, note: 'Enter navigated away; check by hand' }); continue; }
+          const after = await h.getAttribute(t.attribute).catch(() => null);
+          res.toggleStates.push({ ...t, before, after, changed: before !== after });
+        }
+        // Unchanged means one of two bugs: the state attribute is never updated, or Enter does nothing (no key handler).
+        res.toggleStatesUnchanged = res.toggleStates.filter(t => t.changed === false).map(t => `${t.element} "${t.name}" ${t.attribute} stayed "${t.before}" after Enter`);
+      }
       await ctx.close();
 
       // --- reflow at 320x256 and 200% zoom (640 wide) ---
@@ -232,7 +290,8 @@ function clippedText() {
       console.log(`  lang=${res.page.lang} dir=${res.page.dir} title="${res.page.title}"${res.page.zoomBlocked ? '  ZOOM BLOCKED' : ''}${res.page.warning ? '  ' + res.page.warning : ''}`);
       console.log(`  wrong-language texts: ${res.wrongLanguage.length}  clickable but not focusable: ${res.clickableNotFocusable.length}  small targets: ${res.smallTargets.length}  positive tabindex: ${res.positiveTabindex.length}`);
       console.log(`  reflow 320px: ${res.reflow320.horizontalScroll ? 'HORIZONTAL SCROLL' : 'ok'}  zoom 200%: ${res.zoom200.horizontalScroll ? 'HORIZONTAL SCROLL' : 'ok'}  text spacing clipped: ${res.textSpacingClipped.length}`);
-      console.log(`  keyboard: ${k.tabStops}/${k.focusableCount} stops, no visible focus: ${k.noVisibleFocusChange.length}, obscured: ${k.obscured.length}, not reached: ${k.notReached.length}${k.trapSuspected ? ', TRAP? ' + k.trapSuspected : ''}`);
+      console.log(`  keyboard: ${k.tabStops}/${k.focusableCount} stops, no visible focus: ${k.noVisibleFocusChange.length}, obscured: ${k.obscured.length}, hidden but focusable: ${k.hiddenFocusable.length}, not reached: ${k.notReached.length}${k.trapSuspected ? ', TRAP? ' + k.trapSuspected : ''}`);
+      if (res.toggleStates) console.log(`  toggles: ${res.toggleStates.length} pressed, state unchanged: ${res.toggleStatesUnchanged.length}`);
     }
   }
   await browser.close();

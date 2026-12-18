@@ -22,10 +22,12 @@ node $S/page-checks.cjs --out ../after-fixes/checks.json        --urls-file ../p
 | 200% zoom | 1.4.4 | The same at 640 px wide (what a 1280 px screen shows at 200%) |
 | Text spacing | 1.4.12 | Text that gets clipped after applying the 1.4.12 spacing values |
 | Keyboard walk | 2.1.1, 2.1.2, 2.4.3, 2.4.7, 2.4.11 | The Tab order with names, a suspected trap, elements whose look doesn't change on focus, elements hidden under sticky/fixed content when focused, jumps backwards in DOM order, focusable elements never reached |
+| Hidden but focusable | 2.4.3, 2.4.7, 4.1.2 | Elements that get focus while nobody can see them, with the reason: `opacity: 0` (on it or a parent), `visibility: hidden`, zero size, off-screen, or inside `aria-hidden="true"`. Typical: closed menus, off-canvas drawers, carousel slides |
+| Toggle states (`--toggle-states`) | 4.1.2, 2.1.1 | Presses Enter on each toggle button (`aria-expanded`/`aria-pressed`) and reports those whose state didn't change: the attribute is never updated, or Enter does nothing. Skips submit buttons, links and names like delete/send/pay. Off by default; use it on a dev or staging server only |
 | Target size | 2.5.8 | Interactive elements under 24×24 CSS px (inline links in text are skipped) |
 | Positive tabindex, live regions | 2.4.3, 4.1.3 | `tabindex` > 0, and which live regions exist |
 
-Every page-checks result is a **candidate**: look at it before reporting it. For example, a small target may pass by the spacing exception, a backwards jump may be a correct skip link, and an English word on a Hebrew page may be a brand name.
+Run page-checks with `--toggle-states` here (the app is a local or staging copy). Every page-checks result is a **candidate**: look at it before reporting it. For example, a small target may pass by the spacing exception, a backwards jump may be a correct skip link, and an English word on a Hebrew page may be a brand name.
 
 ## 2. Check by hand what scripts can't decide
 
@@ -33,7 +35,7 @@ With Playwright (a short script, or the Playwright MCP/browser tools if you have
 
 - **Focus visible (2.4.7).** For every element the keyboard walk lists under "no visible focus change", take a screenshot of it focused and unfocused and compare. The indicator may be on a parent, or drawn in a way the style check misses.
 - **Focus not obscured (2.4.11).** Tab through pages with a sticky header, cookie banner or chat widget, scrolling up and down: the focused element must never be fully covered.
-- **Modals, menus, tabs, comboboxes.** Open each with the keyboard: focus moves in, Tab stays inside a modal, Esc closes it, focus returns to the control that opened it, arrow keys work where the APG pattern says they should, and `aria-expanded`/`aria-selected` update.
+- **Modals, menus, tabs, comboboxes.** Open each with the keyboard: focus moves in, Tab stays inside a modal, Esc closes it, focus returns to the control that opened it, arrow keys work where the APG pattern says they should, and `aria-expanded`/`aria-selected` update. For a modal, the fix of choice is the native `<dialog>` opened with `showModal()` (focus, Esc and an inert background for free); otherwise `inert` on the rest of the page, not a hand-written Tab trap.
 - **Status messages (4.1.3).** Trigger them (submit a form with errors, add to cart, search): the message must be inside a live region that existed before the message was added, and in the page's language.
 - **Hover and focus content (1.4.13).** Tooltips and popovers: Esc dismisses them, the pointer can move onto them, and they stay until dismissed.
 - **Contrast in context (1.4.3, 1.4.11).** axe's `incomplete` contrast items: text over images or gradients, hover/focus states, placeholder text, focus rings against their background. Measure them from a screenshot.
