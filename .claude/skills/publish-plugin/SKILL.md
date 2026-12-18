@@ -5,7 +5,7 @@ description: Publish changes to the chen-skills plugin in this repo, so the inst
 
 # Publish the chen-skills plugin
 
-This repo is both a marketplace (`chenpeleg-skills`) and one plugin (`chen-skills`) whose skills live in `skills/<name>/SKILL.md`. Installed copies are cached by **version**, so a change that does not bump `version` in `.claude-plugin/plugin.json` never reaches anyone who already installed it.
+This repo is a marketplace (`chenpeleg-skills`) with two plugins: `chen-skills`, which holds every skill in `skills/<name>/SKILL.md`, and `accessibility-audit`, which holds only `skills/accessibility-audit` (its entry in `.claude-plugin/marketplace.json` has its own `version`, since that folder has no `plugin.json`). Installed copies are cached by **version**, so a change that does not bump `version` in `.claude-plugin/plugin.json` never reaches anyone who already installed it.
 
 This skill lives in `.claude/skills/`, outside `skills/`, so it is not shipped in the plugin.
 
@@ -25,6 +25,8 @@ This skill lives in `.claude/skills/`, outside `skills/`, so it is not shipped i
    - minor (`1.0.1` → `1.1.0`): a skill added
    - major (`1.1.0` → `2.0.0`): a skill removed or renamed (people's references break)
 
+   If anything under `skills/accessibility-audit/` changed, also bump the `version` of the `accessibility-audit` entry in `.claude-plugin/marketplace.json`, by the same rule.
+
 4. **Validate**, and fix any error before going on:
    ```bash
    claude plugin validate .
@@ -41,6 +43,7 @@ This skill lives in `.claude/skills/`, outside `skills/`, so it is not shipped i
    claude plugin marketplace update chenpeleg-skills
    claude plugin update chen-skills@chenpeleg-skills
    ```
+   (and `claude plugin update accessibility-audit@chenpeleg-skills` if that one is installed)
    Check `claude plugin list` shows the new version.
 
 7. **Tell the user** the new version and to run `/reload-plugins` (or restart) in any open session. Other machines get it with `/plugin marketplace update chenpeleg-skills`, or automatically if auto-update is turned on for this marketplace in `/plugin` → Marketplaces.
