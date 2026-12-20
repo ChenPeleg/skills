@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex Lean Status Line"
+  short_description: "Set up a compact five-field Codex CLI footer"
+  default_prompt: "Use $codex-lean-statusline to configure my Codex CLI footer."
