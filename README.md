@@ -8,6 +8,7 @@ Each skill lives in its own folder under [`skills/`](skills) as a `SKILL.md` fil
 
 | Skill | What it does |
 | --- | --- |
+| [accessibility-audit](skills/accessibility-audit/SKILL.md) | Audits a site for WCAG 2.2 Level A and AA in two phases: a static code audit, fixes checked against a baseline of screenshots and tests, then a browser audit with Playwright and axe-core. Helps get old apps running, grades findings from Severe to Minimal with a Lighthouse-style score, writes fix lists an agent can work through, and checks that ARIA labels and alt text are in the page's language (e.g. Hebrew) and that semantic HTML is used before ARIA. |
 | [claude-bot-prs](skills/claude-bot-prs/SKILL.md) | Has Claude Code sessions only push `claude/<topic>` branches, and a workflow open the PR as a GitHub App bot, so Claude's PRs are not authored by your own account. |
 | [concatenated-component-tree](skills/concatenated-component-tree/SKILL.md) | Structures a complex feature's components as a flat folder where each file name is its parent's name plus one segment, so the file list reads as the component tree. |
 | [claude-code-lean-statusline](skills/claude-code-lean-statusline/SKILL.md) | A lean, one-line Claude Code status line with pie icons for usage, plus a bundled Nerd Font and Windows setup steps. |
@@ -44,6 +45,14 @@ On older versions, use two steps:
 /plugin marketplace add ChenPeleg/skills
 /plugin install chen-skills@chenpeleg-skills
 ```
+
+**Only the accessibility audit.** The same marketplace has a second plugin, `accessibility-audit`, that holds just that skill:
+
+```
+/plugin install accessibility-audit --marketplace ChenPeleg/skills
+```
+
+or `/plugin install accessibility-audit@chenpeleg-skills` after adding the marketplace. Install one plugin or the other, not both, or the skill loads twice.
 
 Inside the plugin, skills are prefixed with the plugin name, for example `chen-skills:where-to-put-skills`. If you also copied a skill into `~/.claude/skills/`, remove that copy so you don't load it twice.
 

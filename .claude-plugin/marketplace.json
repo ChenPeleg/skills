@@ -5,7 +5,15 @@
     {
       "name": "chen-skills",
       "source": "./",
-      "description": "A small, hand-picked collection of agent skills: lean status line, concatenated component tree, where to put skills."
+      "description": "A small, hand-picked collection of agent skills: accessibility audit (WCAG 2.2 A/AA), lean status line, concatenated component tree, where to put skills, Claude PRs opened by a bot."
+    },
+    {
+      "name": "accessibility-audit",
+      "source": "./skills/accessibility-audit",
+      "strict": false,
+      "version": "1.0.1",
+      "description": "Only the accessibility audit skill: audits a website for WCAG 2.2 Level A and AA, with a Lighthouse-style score, fix lists an agent can work through, and checks for the page's language (Hebrew, RTL).",
+      "skills": ["./"]
     }
   ]
 }
