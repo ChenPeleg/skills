@@ -1,6 +1,6 @@
 ---
 name: claude-bot-prs
-description: Make pull requests from Claude Code sessions appear under a GitHub App bot (`<app-name>[bot]`) instead of the user's own account. The session only pushes a `claude/<topic>` branch; a GitHub Actions workflow mints an App token and opens the PR. Use when the user wants Claude's PRs opened "in Claude's name" or by a bot, when setting this up in a repo, or when working in a repo whose CLAUDE.md says the bot opens PRs.
+description: Make pull requests from Claude Code sessions appear under a GitHub App bot (`<app-name>[bot]`) instead of the user's own account. The session pushes a `claude/pr-<topic>` branch when a PR is wanted; a GitHub Actions workflow mints an App token and opens the PR. Other `claude/<topic>` branches get no PR. Use when the user wants Claude's PRs opened "in Claude's name" or by a bot, when setting this up in a repo, or when working in a repo whose CLAUDE.md says the bot opens PRs.
 license: MIT
 ---
 
@@ -8,8 +8,8 @@ license: MIT
 
 Claude Code cloud sessions act on GitHub with the user's own credentials, so a PR the session opens is authored by the user. To have a bot author it instead:
 
-1. The session commits and pushes to `claude/<short-topic>`. It never opens the PR.
-2. A workflow on `push` to `claude/**` mints a token for a custom GitHub App and runs `gh pr create` with it. The PR author is `<app-name>[bot]`.
+1. When a PR is wanted, the session pushes to `claude/pr-<short-topic>`. It never opens the PR. Work on any other `claude/<short-topic>` branch gets no PR.
+2. A workflow on `push` to `claude/**` skips branches without the `pr-` prefix; for the rest it mints a token for a custom GitHub App and runs `gh pr create` with it. The PR author is `<app-name>[bot]`.
 3. PRs opened with an App token (unlike `GITHUB_TOKEN`) trigger other workflows, so CI runs normally.
 
 A custom App is needed because the official Claude App's token can only be obtained inside `anthropics/claude-code-action`.
@@ -18,9 +18,10 @@ A custom App is needed because the official Claude App's token can only be obtai
 
 When `CLAUDE.md` has a "Git workflow" section like the one below, or `.github/workflows/claude-open-pr.yml` exists:
 
-- Work on a branch named `claude/<short-topic>`.
+- Follow that `CLAUDE.md` on when a PR is wanted and what to do without one.
+- For a PR, push to a branch named `claude/pr-<short-topic>`. Do not open the PR (no `gh pr create`, no GitHub MCP `create_pull_request`). Tell the user the workflow will open it.
 - Write the branch's first commit message as the PR: subject = PR title, body = PR description.
-- Push the branch. Do not open a PR (no `gh pr create`, no GitHub MCP `create_pull_request`). Tell the user the workflow will open it.
+- If `CLAUDE.md` still says every `claude/<short-topic>` branch gets a PR, but the workflow calls the shared one in `ChenPeleg/skills`, it is out of date: only `claude/pr-` branches do. Offer to update it to the section below.
 
 ## Setting it up in a repo
 
@@ -31,7 +32,7 @@ When `CLAUDE.md` has a "Git workflow" section like the one below, or `.github/wo
 ```yaml
 name: Open Claude PR
 
-# Opens a PR for each pushed claude/** branch, authored by the Claude bot App.
+# Opens a PR for each pushed claude/pr-* branch, authored by the Claude bot App.
 # The logic lives in ChenPeleg/skills; see that file for the setup steps.
 on:
   push:
@@ -57,9 +58,10 @@ The called workflow runs with the caller's `github` context (its repo, branch an
 ```yaml
 name: Open Claude PR
 
-# When a Claude Code session pushes a `claude/**` branch, open a pull request
-# for it, authored by a GitHub App bot instead of the person who owns the
-# session. Later pushes to the same branch only update the open PR.
+# When a Claude Code session pushes a `claude/pr-<topic>` branch, open a pull
+# request for it, authored by a GitHub App bot instead of the person who owns
+# the session. Later pushes to the same branch only update the open PR.
+# Any other `claude/**` branch is skipped: no PR is wanted for it.
 #
 # It runs here on push, and other repos call it as a reusable workflow:
 #
@@ -111,8 +113,9 @@ on:
 
 jobs:
   open-pr:
-    # In a called run, github.* is the caller's push event and repo.
-    if: ${{ !github.event.deleted && (inputs.client-id || vars.CLAUDE_BOT_CLIENT_ID) != '' }}
+    # In a called run, github.* is the caller's push event and repo. The branch
+    # prefix is checked here, not in the trigger, so it holds for every caller.
+    if: ${{ !github.event.deleted && startsWith(github.ref_name, 'claude/pr-') && (inputs.client-id || vars.CLAUDE_BOT_CLIENT_ID) != '' }}
     runs-on: ubuntu-latest
     concurrency:
       group: claude-open-pr-${{ github.repository }}-${{ github.ref }}
@@ -180,6 +183,7 @@ Notes on the design:
 - `if: !github.event.deleted` keeps a branch deletion from failing the run; the `vars.CLAUDE_BOT_CLIENT_ID != ''` check skips the job until the App is configured, so pushing the workflow itself does not fail.
 - The job's own `GITHUB_TOKEN` has only `contents: read` (for checkout); the App token carries the PR rights and is narrowed to `contents: read` + `pull-requests: write`.
 - `--fill-first` takes the title and body from the branch's first commit. Plain `--fill` would use the branch name as the title once the branch has more than one commit.
+- The `claude/pr-` check is in the job's `if`, not in the `branches` filter, so repos that call this workflow on `claude/**` follow it without editing their own file.
 - `concurrency` per branch stops two quick pushes from opening duplicate PRs.
 - After opening the PR, the workflow requests review from `CLAUDE_BOT_REVIEWERS` (an optional repo variable, comma-separated logins), or else from whoever pushed the branch: for a cloud session, that is the user. This works because the PR's author is the bot; GitHub never lets a PR's author be its reviewer. Bot logins are skipped, and a failed request only warns. Review is requested once, when the PR opens; later pushes don't re-request it.
 
@@ -190,11 +194,20 @@ Create the file if needed and keep existing content:
 ```markdown
 ## Git workflow
 
-Pull requests in this repo are opened by a bot, not by you (see [`.github/workflows/claude-open-pr.yml`](.github/workflows/claude-open-pr.yml)).
+Most work is merged without a pull request. When one is needed, a bot opens it, not you (see [`.github/workflows/claude-open-pr.yml`](.github/workflows/claude-open-pr.yml)): it opens a PR for every pushed branch named `claude/pr-<short-topic>`, and ignores other `claude/` branches.
 
-- Always work on a branch named `claude/<short-topic>`.
-- Make the first commit on the branch a clear one: its subject becomes the PR title and its body the PR description (the PR is created from the first commit).
-- Push the branch. Do **not** open a PR: no `gh pr create`, no GitHub MCP `create_pull_request`, no "Create PR" button. The workflow opens it, and later pushes update it.
+**Default, no PR:** work on a branch named `claude/<short-topic>`. When the work is done and the checks pass, merge it into the default branch yourself and push. If a check fails or the merge conflicts in a way you are not sure about, stop and tell the user.
+
+**Ask for a PR instead of merging** when any of these holds:
+
+- The user asked for a PR or wants to review the change.
+- It touches security, permissions, secrets, CI workflows, or deletes or migrates data.
+- It breaks existing behavior others rely on, or you made a significant choice you are not sure about.
+
+To get the PR, push the work to `claude/pr-<short-topic>` (from another branch: `git push origin HEAD:refs/heads/claude/pr-<short-topic>`), push later changes there too, and do not merge it yourself. Tell the user why it needs review.
+
+- The branch's first commit becomes the PR: its subject is the title and its body the description, so make it a clear one.
+- Do **not** open a PR yourself: no `gh pr create`, no GitHub MCP `create_pull_request`, no "Create PR" button.
 - To change the PR title or description after it is open, ask the user, or edit it only if they ask you to.
 ```
 
@@ -217,11 +230,12 @@ Claude cannot do these; put them in the PR description of the setup change. They
 
    Use **Repository** secrets and variables, not Environment ones.
 
-The setup change itself is opened as a normal PR by the user: the bot flow starts once the workflow is on the default branch and the App is configured. (A push to a `claude/**` branch runs the workflow file from that branch, so it may start working earlier, once the variable and secret exist.)
+The setup change itself is opened as a normal PR by the user: the bot flow starts once the workflow is on the default branch and the App is configured. (A push to a `claude/pr-*` branch runs the workflow file from that branch, so it may start working earlier, once the variable and secret exist.)
 
 ## Checking it works
 
-- Push a test branch `claude/test-bot-pr` with one commit: a PR authored by `<app-name>[bot]` opens.
+- Push a branch `claude/test-no-pr` with one commit: the job is skipped and no PR opens.
+- Push a test branch `claude/pr-test-bot` with one commit: a PR authored by `<app-name>[bot]` opens.
 - Push again to the same branch: the PR updates and no second PR opens.
 - CI checks run on that PR, triggered by `<app-name>[bot]`.
 - Close the PR and delete the branch: the workflow is skipped, and nothing fails. A cloud session's git proxy may refuse to delete remote branches (HTTP 403); then the user deletes it with **Delete branch** on the PR.
@@ -232,7 +246,8 @@ After fixing a setup problem, re-run the failed job from the Actions tab (or pus
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| Job skipped on every push | `CLAUDE_BOT_CLIENT_ID` is not set, or was set as an Environment variable | Add it as a **Repository** variable |
+| Job skipped, no PR | The branch is not named `claude/pr-<topic>` | Push the same commits to a branch with that prefix |
+| Job skipped even on `claude/pr-` branches | `CLAUDE_BOT_CLIENT_ID` is not set, or was set as an Environment variable | Add it as a **Repository** variable |
 | "Mint App token" fails with `Not Found` on `/repos/<owner>/<repo>/installation` (404) | The key and Client ID are fine, but the App is not installed on this repo | Install the App, or add the repo under its Repository access |
 | The installation page says **No permissions** and **No repositories**, with no way to pick a repo | The App was installed before it had any repository permissions | App settings → **Permissions & events** → set Contents and Pull requests to Read and write → Save; then on the installation page (`https://github.com/settings/installations` → Configure) **accept** the new permissions and pick the repo |
 | "Mint App token" fails with a key or JWT error | Wrong or partly pasted key, or the App ID was used instead of the Client ID | Paste the whole `.pem` again; check the variable holds the `Iv…` Client ID |
