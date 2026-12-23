@@ -96,7 +96,7 @@ In the user's language, short enough to read on a phone. Always in this order; l
 **Recommended next steps:** up to three, the most valuable first, taken from the attention and waiting parts. Recommend; do not list everything possible. Link straight to what does the job:
 
 - To merge or close a PR: a link to that PR.
-- To have Claude do work: `pr-digest.mjs link session <owner/repo> "<prompt>"`. It opens a new Claude Code session with the repo and prompt filled in, and nothing runs until the user submits it. The new session knows nothing about this digest, so the prompt names the file, the problem, the expected result and the tests to add, in 2-5 sentences. Ask it to check that the problem still exists first, and not to merge.
+- To have Claude do work: `pr-digest.mjs link session <owner/repo> "<prompt>"`. It opens a new Claude Code session with the repo and prompt filled in, and nothing runs until the user submits it. The new session knows nothing about this digest, so the prompt names the file, the problem, the expected result and the tests to add, in 2-5 sentences. Write it in English even when the digest is not (other scripts make the link several times longer), and name the language to reply in. Ask it to check that the problem still exists first, and not to merge.
 - To leave it for later: `pr-digest.mjs link issue <owner/repo> "<title>" "<body>"`, as an addition or instead. For a security problem in a **public** repo give no issue link: the issue would tell everyone about it.
 
 Never put secrets or personal data in a link.
