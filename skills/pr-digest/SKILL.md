@@ -1,6 +1,6 @@
 ---
 name: pr-digest
-description: A short digest of all the user's recent pull requests across every repo and org - one sentence per PR, plus the 1-2 points most worth their attention after reviewing the diffs. Use when the user asks what PRs they (or Claude, Codex, Copilot or other agents working for them) opened or merged lately, wants to catch up on or double-check merged agent work, or when a scheduled task asks for the PR digest.
+description: A short digest of all the user's recent pull requests across every repo and org - an executive summary per repo, the issues that need their attention after reviewing the diffs, then one sentence per PR. Use when the user asks what PRs they (or Claude, Codex, Copilot or other agents working for them) opened or merged lately, wants to catch up on or double-check merged agent work, or when a scheduled task asks for the PR digest.
 license: MIT
 ---
 
@@ -39,42 +39,55 @@ It prints each PR's file stat and writes its diff to a file (lock files and gene
 
 Read the diffs, not just the descriptions. With many PRs, put the time where a mistake costs most: login and permissions, secrets, data deletion and migrations, payments, deploy and CI, public API changes. Skim documentation, plans and repeated copies of one change.
 
-## 3. Pick the 1-2 points
+## 3. Decide what needs attention
 
-Choose at most **two for the whole digest**, not per PR. A point earns its place when the user would probably want to act on it:
+**New findings:** at most **two for the whole digest**, not per PR. A finding earns its place when the user would probably want to act on it:
 
 - a likely bug, security hole or data loss, traced in the code
 - tests removed, skipped or loosened to pass
 - a PR that did much more than its title says, or something its description does not mention
 - PRs that undo, duplicate or contradict each other, or one left open that another made unnecessary
 
-Before you report a point, check it against the code as it is now: a later PR may have fixed it. The script's fetch leaves the default branch in `<temp dir>/<owner>__<repo>.git`, for example:
+**Still open:** serious problems (security, data loss, broken main flow) that remain unfixed in the repos on the list. Find them in earlier digests in this conversation and in what the PRs themselves touch or record, such as an issues or plan file. They stay in every digest until they are fixed, so the user can count on the list. Leave out feature ideas, open product questions and minor fixes.
+
+Check each item against the code as it is now: a later PR may have fixed it, or an open PR may be about to. The script's fetch leaves the default branch in `<temp dir>/<owner>__<repo>.git`, for example:
 
 ```bash
 git -C <temp dir>/<owner>__<repo>.git show refs/digest/base:<path>
 ```
 
-Say what you saw and how sure you are. If nothing qualifies, write that nothing stood out; do not fill the slot with style remarks or general advice.
+Rate each one: 🔴 critical (can be exploited or lose data now) or 🟠 important (will hurt in a known situation; name it). Do not inflate the rating. Say so if you could not confirm an item in the code. If nothing qualifies, write that nothing stood out; do not fill the section with style remarks or general advice.
 
 ## 4. Write the digest
 
-In the user's language, short enough to read on a phone. The points come first:
+In the user's language, short enough to read on a phone. Three parts, always in this order:
 
 ```markdown
 **<N> PRs in <M> repos, <from>-<to>** (<merged> merged, <open> open, <closed> closed without merging)
 
-### Worth a look
-1. **<the problem in a few words>** ([<repo>#<n>](<url>)): <what happens and what to do about it, 1-2 sentences>
+## Executive summary
+- **<repo>**: <n> PRs, mostly <theme> (<k>), <theme> (<k>) and <theme>. <Where it stands now, if that matters.>
 
+## For your attention
+**<repo>: <n> open issues, <k> critical**
+1. 🔴 **<the problem in a few words>** ([#<n>](<url>)): <what can happen, and the next step>
+2. 🟠 **<...>**
+
+## Full details
 ### <repo> (<count>)
 - [#12](<url>) <one sentence: what changed for the project>
 - [#13](<url>) 🟡 open: <one sentence>
 ```
 
+**Executive summary:** one bullet of 1-2 sentences per repo, readable without opening anything. Group the PRs by what they were about (security, tests, a feature, content, docs), not by number, and put the biggest theme first. Repos with one or two small PRs can share a last bullet.
+
+**For your attention:** grouped by repo, most serious first, 1-2 sentences per item. Each ends with something the user can do: merge a PR, decide, ask for a fix. Mark a problem that was reported before and is now fixed with one `✅` line, once.
+
+**Full details:**
+
 - **Every PR gets its own line with exactly one sentence**, even when one repo has 30. Never merge several into one line or write "and 5 more".
 - The sentence says what changed in plain words, up to about 20 words. Do not copy the title.
 - Mark only what is not merged: `🟡 open`, `🟡 draft`, `⚪ closed without merging`.
-- Repos with the most PRs first; PRs in number order. Use the full owner/repo name only if two repos share a name.
-- Last line, only if it applies: which PRs were not reviewed in full, and why.
+- Repos with the most PRs first; PRs in number order.
 
-No introduction, no closing summary, no praise.
+Use the product's own name for a repo if the user does; use the full owner/repo name only if two repos share a name. Last line, only if it applies: which PRs were not reviewed in full, and why. No introduction, no closing remarks, no praise.
