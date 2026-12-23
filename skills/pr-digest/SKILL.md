@@ -1,6 +1,6 @@
 ---
 name: pr-digest
-description: A short digest of all the user's recent pull requests across every repo and org - an executive summary per repo, the issues that need their attention after reviewing the diffs, then one sentence per PR. Use when the user asks what PRs they (or Claude, Codex, Copilot or other agents working for them) opened or merged lately, wants to catch up on or double-check merged agent work, or when a scheduled task asks for the PR digest.
+description: A short digest of all the user's recent pull requests across every repo and org - a short summary per repo, the issues worth checking after reviewing the diffs with a suggested step for each, then one sentence per PR. Use when the user asks what PRs they (or Claude, Codex, Copilot or other agents working for them) opened or merged lately, wants to catch up on or double-check merged agent work, or when a scheduled task asks for the PR digest.
 license: MIT
 ---
 
@@ -21,7 +21,7 @@ node <this skill>/scripts/pr-digest.mjs list --days 2
 - Period: `--days N` (default 2), or `--since <ISO time>` for an exact start. Use the period the user or the scheduled task gave.
 - Authors: the signed-in user by default, plus PRs Copilot's agent opened for them. If a bot also opens PRs for the user, name everyone: `--author <user> --author app/<bot-name>`.
 
-It returns every PR opened, merged or closed in the period, grouped by repo. `waiting` holds PRs from before the period that are still open, with their age in days. If there are no PRs in the period, say so in one line, and still write the attention and waiting parts if they have anything.
+It returns every PR opened, merged or closed in the period, grouped by repo. `waiting` holds PRs from before the period that are still open, with their age in days. If there are no PRs in the period, say so in one line, and still write the "worth checking" and waiting parts if they have anything.
 
 ## 2. Read the changes
 
@@ -69,16 +69,15 @@ In the user's language, short enough to read on a phone. Always in this order; l
 ```markdown
 **<N> PRs in <M> repos, <from>-<to>** (<merged> merged, <open> open, <closed> closed without merging)
 
-## Executive summary
+## Summary
 - **<repo>**: <n> PRs, mostly <theme> (<k>), <theme> (<k>) and <theme>. <Where it stands now, if that matters.>
 
-## For your attention
+## Worth checking
 **<repo>: <n> open issues, <k> critical**
-1. 🔴 **<the problem in a few words>** ([#<n>](<url>)): <what can happen, and the next step>
+1. 🔴 **<the problem in a few words>** ([#<n>](<url>)): <what can happen>
+   → <the suggested step>: [start a Claude session](<session link>) · [open an issue](<issue link>)
 2. 🟠 **<...>** (open for <n> days): <...>
-
-## Recommended next steps
-1. **<what to do, starting with a verb>** (<why now, a few words>): [start a Claude session](<session link>) · [open an issue](<issue link>)
+   → <...>
 
 ## Still waiting for you
 - **<repo>**: [#8](<url>) and [#9](<url>), open for <n> days: <what they are and what to do with them, one sentence>
@@ -89,11 +88,11 @@ In the user's language, short enough to read on a phone. Always in this order; l
 - [#13](<url>) 🟡 open: <one sentence>
 ```
 
-**Executive summary:** one bullet of 1-2 sentences per repo, readable without opening anything. Group the PRs by what they were about (security, tests, a feature, content, docs), not by number, and put the biggest theme first. Repos with one or two small PRs can share a last bullet.
+**Summary:** one bullet of 1-2 sentences per repo, readable without opening anything. Group the PRs by what they were about (security, tests, a feature, content, docs), not by number, and put the biggest theme first. Repos with one or two small PRs can share a last bullet.
 
-**For your attention:** grouped by repo, most serious first, 1-2 sentences per item. Each ends with something the user can do: merge a PR, decide, ask for a fix. Mark a problem that was reported before and is now fixed with one `✅` line, once.
+**Worth checking:** grouped by repo, most serious first, 1-2 sentences per item. Right under each item, on its own line, put the suggested step with a link, so the problem and what to do about it are read together. Mark a problem that was reported before and is now fixed with one `✅` line, once.
 
-**Recommended next steps:** up to three, the most valuable first, taken from the attention and waiting parts. Recommend; do not list everything possible. Link straight to what does the job:
+**Suggested steps:** one per item, the one you recommend, not every option. Add one to a waiting PR too when there is something clear to do, such as closing it. Link straight to what does the job:
 
 - To merge or close a PR: a link to that PR.
 - To have Claude do work: `pr-digest.mjs link session <owner/repo> "<prompt>"`. It opens a new Claude Code session with the repo and prompt filled in, and nothing runs until the user submits it. The new session knows nothing about this digest, so the prompt names the file, the problem, the expected result and the tests to add, in 2-5 sentences. Write it in English even when the digest is not (other scripts make the link several times longer), and name the language to reply in. Ask it to check that the problem still exists first, and not to merge.
@@ -114,4 +113,4 @@ Use the product's own name for a repo if the user does; use the full owner/repo 
 
 ## 5. Send it by email, only if asked
 
-Only when the user or the scheduled task asks for it, and only to the user's own address. Send the same digest, with the same links, as simple HTML: headings, lists and links, inline styles only, and `dir="rtl"` on the outer element for Hebrew or Arabic. Put the number of PRs and critical issues in the subject. If no email tool is available, say so in the digest's last line.
+Only when the user or the scheduled task asks for it, and only to the user's own address. Send the same digest, with the same links, as simple HTML: headings, lists and links, inline styles only, and `dir="rtl"` on the outer element for Hebrew or Arabic. Use the subject the user asked for, or else a short title with the date. If no email tool is available, say so in the digest's last line.
