@@ -35,6 +35,8 @@ It prints each PR's file stat and writes its diff to a file (lock files and gene
 
 **In a Claude Code cloud session** a private repo must be attached first, or the fetch fails with `could not read Username`. Call `add_repo` for it with `access: "read"`; do not ask for push access. Skip the clone it suggests: the script fetches what it needs. If a repo cannot be attached, carry on: summarize its PRs from their titles and descriptions, and say in the digest that their code was not reviewed.
 
+**On a schedule:** `add_repo` may be missing in a session that a scheduled task starts fresh, and then no private code gets reviewed. Bind the task to an existing session that has the tool, and give it a `--since` equal to the previous run's time so that no PR is missed.
+
 Read the diffs, not just the descriptions. With many PRs, put the time where a mistake costs most: login and permissions, secrets, data deletion and migrations, payments, deploy and CI, public API changes. Skim documentation, plans and repeated copies of one change.
 
 ## 3. Pick the 1-2 points
