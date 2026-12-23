@@ -3,7 +3,8 @@ name: Open Claude PR
 # When a Claude Code session pushes a `claude/pr-<topic>` branch, open a pull
 # request for it, authored by a GitHub App bot instead of the person who owns
 # the session. Later pushes to the same branch only update the open PR.
-# Any other `claude/**` branch is skipped: no PR is wanted for it.
+# Any other `claude/**` branch is skipped: the session opens and merges that PR
+# itself, so a PR from the bot always means one that waits for a person.
 #
 # It runs here on push, and other repos call it as a reusable workflow:
 #

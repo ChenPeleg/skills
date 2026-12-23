@@ -1,6 +1,6 @@
 ---
 name: claude-bot-prs
-description: Make pull requests from Claude Code sessions appear under a GitHub App bot (`<app-name>[bot]`) instead of the user's own account. The session pushes a `claude/pr-<topic>` branch when a PR is wanted; a GitHub Actions workflow mints an App token and opens the PR. Other `claude/<topic>` branches get no PR. Use when the user wants Claude's PRs opened "in Claude's name" or by a bot, when setting this up in a repo, or when working in a repo whose CLAUDE.md says the bot opens PRs.
+description: Make pull requests that Claude Code sessions leave for review appear under a GitHub App bot (`<app-name>[bot]`) instead of the user's own account. The session pushes a `claude/pr-<topic>` branch when the user should review; a GitHub Actions workflow mints an App token and opens the PR. For other `claude/<topic>` branches the session opens and merges the PR itself. Use when the user wants Claude's PRs opened "in Claude's name" or by a bot, when setting this up in a repo, or when working in a repo whose CLAUDE.md says the bot opens PRs.
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 Claude Code cloud sessions act on GitHub with the user's own credentials, so a PR the session opens is authored by the user. To have a bot author it instead:
 
-1. When a PR is wanted, the session pushes to `claude/pr-<short-topic>`. It never opens the PR. Work on any other `claude/<short-topic>` branch gets no PR.
+1. When the user should review a change, the session pushes it to `claude/pr-<short-topic>` and does not open the PR. For work on any other `claude/<short-topic>` branch, it opens the PR and merges it itself, so the user can still follow it.
 2. A workflow on `push` to `claude/**` skips branches without the `pr-` prefix; for the rest it mints a token for a custom GitHub App and runs `gh pr create` with it. The PR author is `<app-name>[bot]`.
 3. PRs opened with an App token (unlike `GITHUB_TOKEN`) trigger other workflows, so CI runs normally.
 
@@ -18,10 +18,10 @@ A custom App is needed because the official Claude App's token can only be obtai
 
 When `CLAUDE.md` has a "Git workflow" section like the one below, or `.github/workflows/claude-open-pr.yml` exists:
 
-- Follow that `CLAUDE.md` on when a PR is wanted and what to do without one.
-- For a PR, push to a branch named `claude/pr-<short-topic>`. Do not open the PR (no `gh pr create`, no GitHub MCP `create_pull_request`). Tell the user the workflow will open it.
+- Follow that `CLAUDE.md` on when to merge the PR yourself and when to leave it for review.
+- For a PR to review, push to a branch named `claude/pr-<short-topic>`. Do not open the PR (no `gh pr create`, no GitHub MCP `create_pull_request`). Tell the user the workflow will open it.
 - Write the branch's first commit message as the PR: subject = PR title, body = PR description.
-- If `CLAUDE.md` still says every `claude/<short-topic>` branch gets a PR, but the workflow calls the shared one in `ChenPeleg/skills`, it is out of date: only `claude/pr-` branches do. Offer to update it to the section below.
+- If `CLAUDE.md` still says the bot opens a PR for every `claude/<short-topic>` branch, but the workflow calls the shared one in `ChenPeleg/skills`, it is out of date: only `claude/pr-` branches do. Offer to update it to the section below.
 
 ## Setting it up in a repo
 
@@ -61,7 +61,8 @@ name: Open Claude PR
 # When a Claude Code session pushes a `claude/pr-<topic>` branch, open a pull
 # request for it, authored by a GitHub App bot instead of the person who owns
 # the session. Later pushes to the same branch only update the open PR.
-# Any other `claude/**` branch is skipped: no PR is wanted for it.
+# Any other `claude/**` branch is skipped: the session opens and merges that PR
+# itself, so a PR from the bot always means one that waits for a person.
 #
 # It runs here on push, and other repos call it as a reusable workflow:
 #
@@ -194,20 +195,20 @@ Create the file if needed and keep existing content:
 ```markdown
 ## Git workflow
 
-Most work is merged without a pull request. When one is needed, a bot opens it, not you (see [`.github/workflows/claude-open-pr.yml`](.github/workflows/claude-open-pr.yml)): it opens a PR for every pushed branch named `claude/pr-<short-topic>`, and ignores other `claude/` branches.
+Every change goes through a pull request, so the user can follow what was done. Unless the user says otherwise, you open it and merge it yourself. Never push straight to the default branch.
 
-**Default, no PR:** work on a branch named `claude/<short-topic>`. When the work is done and the checks pass, merge it into the default branch yourself and push. If a check fails or the merge conflicts in a way you are not sure about, stop and tell the user.
+**Default, open and merge:** work on a branch named `claude/<short-topic>` and push it. When the work is done, open a PR with a clear title and a description of what changed and why, wait for its checks to pass, merge it, and give the user the link. If a check fails and you cannot fix it, or the merge conflicts in a way you are not sure about, leave the PR open and tell the user.
 
-**Ask for a PR instead of merging** when any of these holds:
+**Leave it for the user to review** when any of these holds, unless the user told you to merge it:
 
-- The user asked for a PR or wants to review the change.
+- The user wants to review the change.
 - It touches security, permissions, secrets, CI workflows, or deletes or migrates data.
 - It breaks existing behavior others rely on, or you made a significant choice you are not sure about.
 
-To get the PR, push the work to `claude/pr-<short-topic>` (from another branch: `git push origin HEAD:refs/heads/claude/pr-<short-topic>`), push later changes there too, and do not merge it yourself. Tell the user why it needs review.
+For these, push to a branch named `claude/pr-<short-topic>` instead (from another branch: `git push origin HEAD:refs/heads/claude/pr-<short-topic>`). A bot opens the PR and requests the user's review (see [`.github/workflows/claude-open-pr.yml`](.github/workflows/claude-open-pr.yml)). Push later changes there too, do not merge it, and tell the user why it needs review.
 
 - The branch's first commit becomes the PR: its subject is the title and its body the description, so make it a clear one.
-- Do **not** open a PR yourself: no `gh pr create`, no GitHub MCP `create_pull_request`, no "Create PR" button.
+- Do **not** open a PR for a `claude/pr-` branch yourself.
 - To change the PR title or description after it is open, ask the user, or edit it only if they ask you to.
 ```
 
@@ -234,7 +235,7 @@ The setup change itself is opened as a normal PR by the user: the bot flow start
 
 ## Checking it works
 
-- Push a branch `claude/test-no-pr` with one commit: the job is skipped and no PR opens.
+- Push a branch `claude/test-no-pr` with one commit: the job is skipped and the bot opens no PR.
 - Push a test branch `claude/pr-test-bot` with one commit: a PR authored by `<app-name>[bot]` opens.
 - Push again to the same branch: the PR updates and no second PR opens.
 - CI checks run on that PR, triggered by `<app-name>[bot]`.
