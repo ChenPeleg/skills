@@ -3,7 +3,10 @@
 //
 //   node pr-digest.mjs list [--days 2 | --since <ISO time>] [--author <login>]...
 //   node pr-digest.mjs diff <owner/repo> <number>... --out <dir>
+//   node pr-digest.mjs link session <owner/repo> <prompt>
+//   node pr-digest.mjs link issue <owner/repo> <title> <body>
 //
+// link prints a URL that opens a prefilled form; nothing starts until the user submits it.
 // list needs only the search API (`gh api`). diff needs only git read access,
 // so it works where the GitHub API is limited to some repositories.
 import { execFileSync } from 'node:child_process';
@@ -158,11 +161,24 @@ function diff(opts) {
   }
 }
 
+function link([kind, repo, ...text]) {
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo ?? '') || text.length !== { session: 1, issue: 2 }[kind] || !text.every(Boolean))
+    fail('Usage: link session <owner/repo> <prompt> | link issue <owner/repo> <title> <body>');
+  const enc = encodeURIComponent;
+  // Parentheses would end a Markdown link early, and encodeURIComponent leaves them as they are.
+  const url =
+    kind === 'session'
+      ? `https://claude.ai/code?repositories=${enc(repo)}&prompt=${enc(text[0])}`
+      : `https://github.com/${repo}/issues/new?title=${enc(text[0])}&body=${enc(text[1])}`;
+  console.log(url.replace(/[()']/g, (c) => `%${c.charCodeAt(0).toString(16)}`));
+}
+
 const [command, ...argv] = process.argv.slice(2);
 try {
   if (command === 'list') list(parse(argv));
   else if (command === 'diff') diff(parse(argv));
-  else fail('Usage: pr-digest.mjs list|diff ... (see the top of this file)');
+  else if (command === 'link') link(argv);
+  else fail('Usage: pr-digest.mjs list|diff|link ... (see the top of this file)');
 } catch (error) {
   fail(`${error.message}\n${error.stderr ?? ''}`);
 }

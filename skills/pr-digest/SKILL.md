@@ -77,6 +77,9 @@ In the user's language, short enough to read on a phone. Always in this order; l
 1. 🔴 **<the problem in a few words>** ([#<n>](<url>)): <what can happen, and the next step>
 2. 🟠 **<...>** (open for <n> days): <...>
 
+## Recommended next steps
+1. **<what to do, starting with a verb>** (<why now, a few words>): [start a Claude session](<session link>) · [open an issue](<issue link>)
+
 ## Still waiting for you
 - **<repo>**: [#8](<url>) and [#9](<url>), open for <n> days: <what they are and what to do with them, one sentence>
 
@@ -90,6 +93,14 @@ In the user's language, short enough to read on a phone. Always in this order; l
 
 **For your attention:** grouped by repo, most serious first, 1-2 sentences per item. Each ends with something the user can do: merge a PR, decide, ask for a fix. Mark a problem that was reported before and is now fixed with one `✅` line, once.
 
+**Recommended next steps:** up to three, the most valuable first, taken from the attention and waiting parts. Recommend; do not list everything possible. Link straight to what does the job:
+
+- To merge or close a PR: a link to that PR.
+- To have Claude do work: `pr-digest.mjs link session <owner/repo> "<prompt>"`. It opens a new Claude Code session with the repo and prompt filled in, and nothing runs until the user submits it. The new session knows nothing about this digest, so the prompt names the file, the problem, the expected result and the tests to add, in 2-5 sentences. Ask it to check that the problem still exists first, and not to merge.
+- To leave it for later: `pr-digest.mjs link issue <owner/repo> "<title>" "<body>"`, as an addition or instead. For a security problem in a **public** repo give no issue link: the issue would tell everyone about it.
+
+Never put secrets or personal data in a link.
+
 **Still waiting for you:** one sentence per repo, however many PRs it has, longest wait first. For PRs open more than 60 days, a single last line with links is enough. PRs in this part are not counted in the totals or repeated in the full details.
 
 **Full details:**
@@ -100,3 +111,7 @@ In the user's language, short enough to read on a phone. Always in this order; l
 - Repos with the most PRs first; PRs in number order.
 
 Use the product's own name for a repo if the user does; use the full owner/repo name only if two repos share a name. Last line, only if it applies: which PRs were not reviewed in full, and why. No introduction, no closing remarks, no praise.
+
+## 5. Send it by email, only if asked
+
+Only when the user or the scheduled task asks for it, and only to the user's own address. Send the same digest, with the same links, as simple HTML: headings, lists and links, inline styles only, and `dir="rtl"` on the outer element for Hebrew or Arabic. Put the number of PRs and critical issues in the subject. If no email tool is available, say so in the digest's last line.
