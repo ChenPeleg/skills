@@ -21,7 +21,7 @@ node <this skill>/scripts/pr-digest.mjs list --days 2
 - Period: `--days N` (default 2), or `--since <ISO time>` for an exact start. Use the period the user or the scheduled task gave.
 - Authors: the signed-in user by default, plus PRs Copilot's agent opened for them. If a bot also opens PRs for the user, name everyone: `--author <user> --author app/<bot-name>`.
 
-It returns every PR opened, merged or closed in the period, grouped by repo. If there are none, say so in one line and stop.
+It returns every PR opened, merged or closed in the period, grouped by repo. `waiting` holds PRs from before the period that are still open, with their age in days. If there are no PRs in the period, say so in one line, and still write the attention and waiting parts if they have anything.
 
 ## 2. Read the changes
 
@@ -48,7 +48,9 @@ Read the diffs, not just the descriptions. With many PRs, put the time where a m
 - a PR that did much more than its title says, or something its description does not mention
 - PRs that undo, duplicate or contradict each other, or one left open that another made unnecessary
 
-**Still open:** serious problems (security, data loss, broken main flow) that remain unfixed in the repos on the list. Find them in earlier digests in this conversation and in what the PRs themselves touch or record, such as an issues or plan file. They stay in every digest until they are fixed, so the user can count on the list. Leave out feature ideas, open product questions and minor fixes.
+**Still open:** serious problems (security, data loss, broken main flow) that remain unfixed in the repos on the list. Find them in earlier digests in this conversation and in what the PRs themselves touch or record, such as an issues or plan file. They stay in every digest until they are fixed, with how long they have been open: the user may have missed the digest that first reported them. Leave out feature ideas, open product questions and minor fixes.
+
+**Waiting:** for each PR in `waiting`, check whether it is still needed: merged work may already have done the same thing. If so, say it can probably be closed.
 
 Check each item against the code as it is now: a later PR may have fixed it, or an open PR may be about to. The script's fetch leaves the default branch in `<temp dir>/<owner>__<repo>.git`, for example:
 
@@ -56,11 +58,13 @@ Check each item against the code as it is now: a later PR may have fixed it, or 
 git -C <temp dir>/<owner>__<repo>.git show refs/digest/base:<path>
 ```
 
+**What counts as handled:** never whether the user read a digest, which you cannot know. An open PR is handled when it is merged or closed. An issue is handled when the fix is on the default branch, checked in the code, not when a PR for it is only open. An item is also done when the user said in this conversation that they handled it or want to ignore it; if the code still shows a problem they said is fixed, say so once.
+
 Rate each one: 🔴 critical (can be exploited or lose data now) or 🟠 important (will hurt in a known situation; name it). Do not inflate the rating. Say so if you could not confirm an item in the code. If nothing qualifies, write that nothing stood out; do not fill the section with style remarks or general advice.
 
 ## 4. Write the digest
 
-In the user's language, short enough to read on a phone. Three parts, always in this order:
+In the user's language, short enough to read on a phone. Always in this order; leave out a part that would be empty:
 
 ```markdown
 **<N> PRs in <M> repos, <from>-<to>** (<merged> merged, <open> open, <closed> closed without merging)
@@ -71,7 +75,10 @@ In the user's language, short enough to read on a phone. Three parts, always in 
 ## For your attention
 **<repo>: <n> open issues, <k> critical**
 1. 🔴 **<the problem in a few words>** ([#<n>](<url>)): <what can happen, and the next step>
-2. 🟠 **<...>**
+2. 🟠 **<...>** (open for <n> days): <...>
+
+## Still waiting for you
+- **<repo>**: [#8](<url>) and [#9](<url>), open for <n> days: <what they are and what to do with them, one sentence>
 
 ## Full details
 ### <repo> (<count>)
@@ -82,6 +89,8 @@ In the user's language, short enough to read on a phone. Three parts, always in 
 **Executive summary:** one bullet of 1-2 sentences per repo, readable without opening anything. Group the PRs by what they were about (security, tests, a feature, content, docs), not by number, and put the biggest theme first. Repos with one or two small PRs can share a last bullet.
 
 **For your attention:** grouped by repo, most serious first, 1-2 sentences per item. Each ends with something the user can do: merge a PR, decide, ask for a fix. Mark a problem that was reported before and is now fixed with one `✅` line, once.
+
+**Still waiting for you:** one sentence per repo, however many PRs it has, longest wait first. For PRs open more than 60 days, a single last line with links is enough. PRs in this part are not counted in the totals or repeated in the full details.
 
 **Full details:**
 

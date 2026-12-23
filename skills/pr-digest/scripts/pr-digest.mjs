@@ -92,7 +92,24 @@ function list(opts) {
   const sorted = [...repos]
     .map(([repo, items]) => ({ repo, count: items.length, prs: items.sort((a, b) => a.number - b.number) }))
     .sort((a, b) => b.count - a.count);
-  console.log(JSON.stringify({ since: cutoff, authors, total: prs.length, repos: sorted }, null, 2));
+
+  // Opened before the period and still open: easy to forget, since no later digest lists them.
+  const stillOpen = [
+    ...search(`is:pr is:open archived:false ${authors.map((a) => `author:${a}`).join(' ')} created:<${cutoff}`),
+    ...search(`is:pr is:open archived:false author:app/copilot-swe-agent assignee:${me} created:<${cutoff}`),
+  ];
+  const waiting = [...new Map(stillOpen.map((pr) => [pr.html_url, pr])).values()]
+    .map((pr) => ({
+      repo: pr.repository_url.split('/repos/')[1],
+      number: pr.number,
+      state: pr.draft ? 'draft' : 'open',
+      daysOpen: Math.floor((Date.now() - new Date(pr.created_at)) / 86400_000),
+      title: pr.title,
+      url: pr.html_url,
+    }))
+    .sort((a, b) => a.repo.localeCompare(b.repo) || a.number - b.number);
+
+  console.log(JSON.stringify({ since: cutoff, authors, total: prs.length, repos: sorted, waiting }, null, 2));
 }
 
 // Left out of the diff text (still counted in the stat): nobody reviews these by eye.
