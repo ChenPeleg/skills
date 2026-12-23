@@ -60,7 +60,7 @@ git -C <temp dir>/<owner>__<repo>.git show refs/digest/base:<path>
 
 **What counts as handled:** never whether the user read a digest, which you cannot know. An open PR is handled when it is merged or closed. An issue is handled when the fix is on the default branch, checked in the code, not when a PR for it is only open. An item is also done when the user said in this conversation that they handled it or want to ignore it; if the code still shows a problem they said is fixed, say so once.
 
-Rate each one: 🔴 critical (can be exploited or lose data now) or 🟠 important (will hurt in a known situation; name it). Do not inflate the rating. Say so if you could not confirm an item in the code. If nothing qualifies, write that nothing stood out; do not fill the section with style remarks or general advice.
+Rate each one: critical (can be exploited or lose data now), marked 🔴, or important (will hurt in a known situation; name it). Do not inflate the rating. Say so if you could not confirm an item in the code. If nothing qualifies, write that nothing stood out; do not fill the section with style remarks or general advice.
 
 ## 4. Write the digest
 
@@ -69,20 +69,20 @@ In the user's language, short enough to read on a phone. Always in this order; l
 ```markdown
 **<N> PRs in <M> repos, <from>-<to>** (<merged> merged, <open> open, <closed> closed without merging)
 
-## Summary
+## 📋 Summary
 - **<repo>**: <n> PRs, mostly <theme> (<k>), <theme> (<k>) and <theme>. <Where it stands now, if that matters.>
 
-## Worth checking
+## 🔍 Worth checking
 **<repo>: <n> open issues, <k> critical**
-1. 🔴 **<the problem in a few words>** ([#<n>](<url>)): <what can happen>
-   → <the suggested step>: [start a Claude session](<session link>) · [open an issue](<issue link>)
-2. 🟠 **<...>** (open for <n> days): <...>
-   → <...>
+1. 🔒 🔴 **<the problem in a few words>** ([#<n>](<url>)): <what can happen>
+   👉 <the suggested step>: [start a Claude session](<session link>) · [open an issue](<issue link>)
+2. 🐞 **<...>** (open for <n> days): <...>
+   👉 <...>
 
-## Still waiting for you
+## ⏳ Still waiting for you
 - **<repo>**: [#8](<url>) and [#9](<url>), open for <n> days: <what they are and what to do with them, one sentence>
 
-## Full details
+## 📚 Full details
 ### <repo> (<count>)
 - [#12](<url>) <one sentence: what changed for the project>
 - [#13](<url>) 🟡 open: <one sentence>
@@ -90,7 +90,11 @@ In the user's language, short enough to read on a phone. Always in this order; l
 
 **Summary:** one bullet of 1-2 sentences per repo, readable without opening anything. Group the PRs by what they were about (security, tests, a feature, content, docs), not by number, and put the biggest theme first. Repos with one or two small PRs can share a last bullet.
 
-**Worth checking:** grouped by repo, most serious first, 1-2 sentences per item. Right under each item, on its own line, put the suggested step with a link, so the problem and what to do about it are read together. Mark a problem that was reported before and is now fixed with one `✅` line, once.
+**Worth checking:** grouped by repo, most serious first, 1-2 sentences per item. Right under each item, on its own line, put the suggested step with a link, so the problem and what to do about it are read together. Start each item with one icon for its kind, and add 🔴 after it only if it is critical:
+
+🔒 security and permissions · 💾 data loss · 🐞 bug · 📧 email and notifications · 🧪 tests · 🚀 deploy and CI · ⚡ performance · 🔀 PRs that conflict or repeat each other · 📦 a PR that did more than it says · 📄 docs
+
+Mark a problem that was reported before and is now fixed with one `✅` line, once.
 
 **Suggested steps:** one per item, the one you recommend, not every option. Add one to a waiting PR too when there is something clear to do, such as closing it. Link straight to what does the job:
 
@@ -100,7 +104,7 @@ In the user's language, short enough to read on a phone. Always in this order; l
 
 Never put secrets or personal data in a link.
 
-**Still waiting for you:** one sentence per repo, however many PRs it has, longest wait first. For PRs open more than 60 days, a single last line with links is enough. PRs in this part are not counted in the totals or repeated in the full details.
+**Still waiting for you:** start each line with an icon for what it needs: 🗑️ close, ✅ review and merge, 💤 open more than 60 days. One sentence per repo, however many PRs it has, longest wait first. For PRs open more than 60 days, a single last line with links is enough. PRs in this part are not counted in the totals or repeated in the full details.
 
 **Full details:**
 
