@@ -1,8 +1,10 @@
 name: Open Claude PR
 
-# When a Claude Code session pushes a `claude/**` branch, open a pull request
-# for it, authored by a GitHub App bot instead of the person who owns the
-# session. Later pushes to the same branch only update the open PR.
+# When a Claude Code session pushes a `claude/pr-<topic>` branch, open a pull
+# request for it, authored by a GitHub App bot instead of the person who owns
+# the session. Later pushes to the same branch only update the open PR.
+# Any other `claude/**` branch is skipped: the session opens and merges that PR
+# itself, so a PR from the bot always means one that waits for a person.
 #
 # It runs here on push, and other repos call it as a reusable workflow:
 #
@@ -54,8 +56,9 @@ on:
 
 jobs:
   open-pr:
-    # In a called run, github.* is the caller's push event and repo.
-    if: ${{ !github.event.deleted && (inputs.client-id || vars.CLAUDE_BOT_CLIENT_ID) != '' }}
+    # In a called run, github.* is the caller's push event and repo. The branch
+    # prefix is checked here, not in the trigger, so it holds for every caller.
+    if: ${{ !github.event.deleted && startsWith(github.ref_name, 'claude/pr-') && (inputs.client-id || vars.CLAUDE_BOT_CLIENT_ID) != '' }}
     runs-on: ubuntu-latest
     concurrency:
       group: claude-open-pr-${{ github.repository }}-${{ github.ref }}
