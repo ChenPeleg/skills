@@ -14,6 +14,7 @@ Each skill lives in its own folder under [`skills/`](skills) as a `SKILL.md` fil
 | [claude-code-lean-statusline](skills/claude-code-lean-statusline/SKILL.md) | A lean, one-line Claude Code status line with pie icons for usage, plus a bundled Nerd Font and Windows setup steps. |
 | [codex-lean-statusline](skills/codex-lean-statusline/SKILL.md) | Shows the model, Git branch, context used, and five-hour and weekly limits in the native Codex CLI footer. |
 | [pr-digest](skills/pr-digest/SKILL.md) | Sums up all your recent pull requests across every repo, whichever agent opened them: a short summary per repo, the open issues worth checking after reading the diffs, each with a suggested step and a link that starts a Claude session, then one sentence per PR. Can also publish a basic review result per merged PR. Fits a scheduled run every few days. |
+| [repo-plans](skills/repo-plans/SKILL.md) | Conventions for plan files kept in a repo: folder, numbering, what a plan contains, status that lets another session continue, and archiving finished plans. |
 | [where-to-put-skills](skills/where-to-put-skills/SKILL.md) | Sets up one shared place for a repo's agent skills (`.agents/skills/`), listed in `AGENTS.md`, with pointer files for Claude Code and a line for Copilot, so every agent reads the same files. |
 
 ## Install
