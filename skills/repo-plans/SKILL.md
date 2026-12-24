@@ -45,13 +45,13 @@ What is included, and what is not.
 
 ## Steps
 
-1. First step (Done)
-2. Second step (In progress)
-3. Third step
+- [x] 1. First step
+- [ ] 2. Second step
+- [ ] 3. Third step
 
 ## Done when
 
-- A check that shows the plan is finished, such as a test that passes or a screen that works.
+- [ ] A check that shows the plan is finished, such as a test that passes or a screen that works.
 ```
 
 Write it for a session that knows nothing about the conversation it came from: name the files, commands and decisions it needs. Leave out `Resume at` and `Notes` until there is something to say.
@@ -85,6 +85,25 @@ Split a plan that is too big for one session into a master plan and sub-plans th
 - If a sub-plan turns out too big, split it with letters, and add the parts to the table.
 - The master plan is done when all its sub-plans are done and its own "Done when" holds. Then archive the whole group together.
 
+## Bugs found along the way
+
+If the repo or the plan says what to do with bugs, do exactly that. Otherwise:
+
+- A bug that is part of the plan's work is fixed in the plan.
+- A bug that is not related to the plan gets its own file in the bugs folder, and is not fixed as part of the plan. Use the bugs folder the repo already has, or create `_bugs/` next to the plans folder.
+- A bug file is written like a plan: `NN-short-name.md`, with the bugs folder's own numbering. It says when and in which plan the bug was found, what happens and what should happen, the cause if known, a suggested fix, its status, and checkboxes for the steps and for "Done when".
+- The plan only links to the bug file. It doesn't describe the bug again.
+
+## Links between plans and bugs
+
+Plans and bugs refer to each other, so a reader can follow how the work is connected. Use relative links, and say in a few words what the connection is:
+
+- A plan links to plans it depends on, continues or replaces, and to plans that touch the same code.
+- A plan links to the bugs found while working on it: `Found: [bug 07](../_bugs/07-total-is-wrong.md), the total ignores discounts.`
+- A bug links to the plan it was found in, and to the plan that fixes it.
+
+When a link says that one plan replaced or continues another, add the link in both files.
+
 ## Status
 
 | Status | Meaning |
@@ -95,7 +114,7 @@ Split a plan that is too big for one session into a master plan and sub-plans th
 | `Done` | Everything under "Done when" holds. |
 
 - Only the user approves a plan.
-- After each step, mark the step and update `Status` and `Resume at`, in the same commit as the work. Another session may continue from there.
+- After each step, tick its checkbox and update `Status` and `Resume at`, in the same commit as the work. Another session may continue from there.
 
 ## Index
 
@@ -117,4 +136,4 @@ When a plan is done, or another plan replaced it (sub-plans wait for their maste
 2. Move any work that was left out into the plan that will do it, or into a new one.
 3. Move the file, and its supporting files, to `archive/` inside the plans folder. Keep its name and number, and don't delete it.
 4. Move its row from the index to the same kind of table in `archive/README.md`. If it was replaced, say by which plan.
-5. Fix links that pointed to the old location.
+5. Fix the links: those in other plans and bugs that point to the moved file, and those inside it.
