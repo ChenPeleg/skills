@@ -14,11 +14,16 @@ A plan is a Markdown file that an agent or a person can pick up and carry out, o
 
 - Use the plans folder the repo already has: `plan`, `plans`, `_plan` or `_plans`. Don't rename it.
 - If there is none, create `_plans/`.
+- Every plans folder has an `archive/` subfolder for finished plans.
+
+### Only plans in the root are carried out
+
+Carry out only plans that sit directly in the plans folder. Anything in a subfolder, such as `archive/`, a spec folder or `future-plans/`, is not for execution, whatever its status says. You can read those files for background, but don't carry them out.
 
 ## File names
 
 - `NN-short-name.md`: a two-digit number and a short kebab-case name, such as `02-audio-capture.md`.
-- Take the number after the highest one in use, counting the archive too. A number is never reused.
+- Take the number after the highest one in use, counting the archive and other subfolders too. A number is never reused.
 - Supporting files, such as images, go in a subfolder named after the plan: `images/02-audio-capture/`.
 
 ## What a plan contains
@@ -56,7 +61,7 @@ Write it for a session that knows nothing about the conversation it came from: n
 | Status | Meaning |
 | --- | --- |
 | `Draft` | Still being written, or waiting for the user's approval. Don't start it. |
-| `Approved` | The user agreed to it. Ready to start. |
+| `Approved` | The user agreed to it. Ready to start, if it is in the root of the plans folder. |
 | `In progress` | Started and not finished. `Resume at` says where to continue. |
 | `Done` | Everything under "Done when" holds. |
 
