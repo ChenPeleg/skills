@@ -1,0 +1,86 @@
+---
+name: repo-plans
+description: Conventions for plan files kept in a repo - where they go, how they are numbered and named, what each plan contains, how its status is tracked across sessions, and how finished plans are archived. Use when writing a plan into a repo, continuing or updating an existing plan, marking a plan as done, archiving plans, or setting up a plans folder.
+license: MIT
+---
+
+# Plans in a repo
+
+A plan is a Markdown file that an agent or a person can pick up and carry out, over several sessions if needed.
+
+**The repo's own rules come first.** Before writing or changing a plan, look for rules in the README or overview file of its plans folder, in `AGENTS.md` and in `CLAUDE.md`, and look at how the existing plans are written. Use the rules below for whatever the repo doesn't settle.
+
+## Folder
+
+- Use the plans folder the repo already has: `plan`, `plans`, `_plan` or `_plans`. Don't rename it.
+- If there is none, create `_plans/`.
+
+## File names
+
+- `NN-short-name.md`: a two-digit number and a short kebab-case name, such as `02-audio-capture.md`.
+- Take the number after the highest one in use, counting the archive too. A number is never reused.
+- Supporting files, such as images, go in a subfolder named after the plan: `images/02-audio-capture/`.
+
+## What a plan contains
+
+```markdown
+# 02 Audio capture
+
+**Status:** In progress
+**Resume at:** Step 2
+**Notes:** anything the next session has to know
+
+## Goal
+
+What will be different when this is done, and why.
+
+## Scope
+
+What is included, and what is not.
+
+## Steps
+
+1. First step (Done)
+2. Second step (In progress)
+3. Third step
+
+## Done when
+
+- A check that shows the plan is finished, such as a test that passes or a screen that works.
+```
+
+Write it for a session that knows nothing about the conversation it came from: name the files, commands and decisions it needs. Leave out `Resume at` and `Notes` until there is something to say.
+
+## Status
+
+| Status | Meaning |
+| --- | --- |
+| `Draft` | Still being written, or waiting for the user's approval. Don't start it. |
+| `Approved` | The user agreed to it. Ready to start. |
+| `In progress` | Started and not finished. `Resume at` says where to continue. |
+| `Done` | Everything under "Done when" holds. |
+
+- Only the user approves a plan.
+- After each step, mark the step and update `Status` and `Resume at`, in the same commit as the work. Another session may continue from there.
+
+## Index
+
+The plans folder has a `README.md` with a table of the current plans:
+
+```markdown
+| # | Plan | Status | Summary |
+| --- | --- | --- | --- |
+| 02 | [Audio capture](02-audio-capture.md) | In progress | Record from the microphone and show the level |
+```
+
+Update it whenever a plan is added, changes status or is archived.
+
+## Archive
+
+When a plan is done, or another plan replaced it:
+
+1. Move decisions that people will still need into the repo's documentation.
+2. Move any work that was left out into the plan that will do it, or into a new one.
+3. Move the file, and its supporting files, to `archive/` inside the plans folder. Keep its name and number, and don't delete it.
+4. Move its row from the index to the same kind of table in `archive/README.md`. If it was replaced, say by which plan.
+5. Fix links that pointed to the old location.
