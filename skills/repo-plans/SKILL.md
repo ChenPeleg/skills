@@ -22,7 +22,7 @@ Carry out only plans that sit directly in the plans folder. Anything in a subfol
 
 ## File names
 
-- `NN-short-name.md`: a two-digit number and a short kebab-case name, such as `02-audio-capture.md`.
+- `NN-short-name.md`: a two-digit number and a short kebab-case name, such as `02-audio-capture.md`. Sub-plans of a big plan are `NN.NN-short-name.md` (see [Master plans and sub-plans](#master-plans-and-sub-plans)).
 - Take the number after the highest one in use, counting the archive and other subfolders too. A number is never reused.
 - Supporting files, such as images, go in a subfolder named after the plan: `images/02-audio-capture/`.
 
@@ -56,6 +56,35 @@ What is included, and what is not.
 
 Write it for a session that knows nothing about the conversation it came from: name the files, commands and decisions it needs. Leave out `Resume at` and `Notes` until there is something to say.
 
+## Master plans and sub-plans
+
+Split a plan that is too big for one session into a master plan and sub-plans that share its number. All of them sit directly in the plans folder:
+
+```
+04.00-new-checkout.md            master plan
+04.01-payment-form.md            sub-plan
+04.02-order-summary.md           sub-plan
+04.03a-receipt-email.md          sub-plan 04.03, split in two
+04.03b-receipt-pdf.md
+```
+
+**The master plan** has what all the sub-plans share: the goal and the end state, the scope, why the work is in this order, the rules and checks for every sub-plan, and a table of the sub-plans:
+
+```markdown
+| Plan | What | Status |
+| --- | --- | --- |
+| [04.01](04.01-payment-form.md) | Payment form | Done |
+| [04.02](04.02-order-summary.md) | Order summary | Approved |
+```
+
+**A sub-plan** is a normal plan, sized for one session. It links to the master plan at the top, says which sub-plans have to be done first, and doesn't repeat the shared rules.
+
+- To work on one, read the master plan first, then the sub-plan. Carry out one sub-plan at a time, in the order of the table, unless the master plan says otherwise. The master plan itself is not carried out.
+- Approving the master plan approves the sub-plans in its table. Work outside the master plan's scope needs a new approval.
+- When a sub-plan is done, update its own status and the master plan's table, in the same commit as the work.
+- If a sub-plan turns out too big, split it with letters, and add the parts to the table.
+- The master plan is done when all its sub-plans are done and its own "Done when" holds. Then archive the whole group together.
+
 ## Status
 
 | Status | Meaning |
@@ -78,11 +107,11 @@ The plans folder has a `README.md` with a table of the current plans:
 | 02 | [Audio capture](02-audio-capture.md) | In progress | Record from the microphone and show the level |
 ```
 
-Update it whenever a plan is added, changes status or is archived.
+A master plan gets one row, without its sub-plans. Update the table whenever a plan is added, changes status or is archived.
 
 ## Archive
 
-When a plan is done, or another plan replaced it:
+When a plan is done, or another plan replaced it (sub-plans wait for their master plan):
 
 1. Move decisions that people will still need into the repo's documentation.
 2. Move any work that was left out into the plan that will do it, or into a new one.
