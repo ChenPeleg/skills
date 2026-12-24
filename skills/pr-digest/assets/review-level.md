@@ -23,6 +23,6 @@ Only problems serious enough to act on:
 | Status | Meaning |
 | --- | --- |
 | ✅ success | No critical issue was found at this level of checking. It does **not** mean that the code has no bugs or security problems. |
-| ❌ failure | At least one critical issue was found. It may be a mistake, so check it before acting on it. |
+| ❌ failure | At least one critical issue was found, and a comment on the PR describes it. It may be a mistake, so check it before acting on it. |
 
 The status covers the PR's changes as they were when the check ran.
