@@ -39,6 +39,8 @@ It prints each PR's file stat and writes its diff to a file (lock files and gene
 
 Read the diffs, not just the descriptions. With many PRs, put the time where a mistake costs most: login and permissions, secrets, data deletion and migrations, payments, deploy and CI, public API changes. Skim documentation, plans and repeated copies of one change.
 
+This is a basic check for serious problems, not a full review. [assets/review-level.md](assets/review-level.md) says what it covers and what it does not, for people who see a `claude-review` status on a PR; keep it true when the rules here change.
+
 ## 3. Decide what needs attention
 
 **New findings:** at most **two for the whole digest**, not per PR. A finding earns its place when the user would probably want to act on it:
