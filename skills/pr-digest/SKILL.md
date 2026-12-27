@@ -119,7 +119,19 @@ Use the product's own name for a repo if the user does; use the full owner/repo 
 
 ## 5. Send it by email, only if asked
 
-Only when the user or the scheduled task asks for it, and only to the user's own address. Send the same digest, with the same links, as simple HTML: headings, lists and links, inline styles only, and `dir="rtl"` on the outer element for Hebrew or Arabic. Use the subject the user asked for, or else a short title with the date. If no email tool is available, say so in the digest's last line.
+Only when the user or the scheduled task asks for it, and only to the user's own address. Send the same digest, with the same links, as simple HTML: headings, lists and links, inline styles only. Use the subject the user asked for, or else a short title with the date. If no email tool is available, say so in the digest's last line.
+
+For Hebrew or Arabic, wrap the email in two elements:
+
+```html
+<div dir="rtl" style="direction:rtl;text-align:right;width:100%">
+  <div dir="rtl" style="max-width:680px;margin-left:auto;margin-right:0">
+    ...
+  </div>
+</div>
+```
+
+Do not put `max-width` on the outer element. Gmail wraps the message in a left-to-right element, so a narrower outer block sticks to the left of the window even though its text is right-to-left.
 
 ## 6. Publish the review results, only if asked
 
